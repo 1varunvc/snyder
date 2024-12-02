@@ -23,26 +23,35 @@ module.exports = (err, req, res, next) => {
   // Destructure properties from AppError
   const { statusCode, status, message, errorCode, uniqueErrorId } = err;
 
+  // Determine the appropriate user-facing message based on the status code
+  let userMessage = '';
+  if (statusCode === 500) {
+    userMessage = "An unexpected error occurred. Please report this issue at 'https://github.com/1varunvc/snyder/issues' including the error ID provided.";
+  } else if (statusCode >= 500 && statusCode < 600) {
+    userMessage = `${message} Please report this issue at 'https://github.com/1varunvc/snyder/issues' including the error ID provided.`;
+  } else {
+    userMessage = message; // For non-5xx errors, retain the original message
+  }
+
   // Log the error stack only if in development mode
-  let errorLogMessage =
-    `Error Code: ${errorCode}\n` +
-    `Status: ${status}\n` +
-    `Message: ${message}`;
-
-  if (uniqueErrorId) {
-    errorLogMessage += `\nUnique ID: ${uniqueErrorId}`;
-  }
-
   if (process.env.NODE_ENV === 'development') {
-    errorLogMessage += `\nStack: ${err.stack}`;
+    if (uniqueErrorId) {
+      logger.error(`Error Code: ${errorCode}\nUnique ID: ${uniqueErrorId}\nStatus: ${status}\nMessage: ${message}\nStack: ${err.stack}`);
+    } else {
+      logger.error(`Error Code: ${errorCode}\nStatus: ${status}\nMessage: ${message}\nStack: ${err.stack}`);
+    }
+  } else {
+    if (uniqueErrorId) {
+      logger.error(`Error Code: ${errorCode}\nUnique ID: ${uniqueErrorId}\nStatus: ${status}\nMessage: ${message}`);
+    } else {
+      logger.error(`Error Code: ${errorCode}\nStatus: ${status}\nMessage: ${message}`);
+    }
   }
-
-  logger.error(errorLogMessage);
 
   // Prepare the response object
   const response = {
     status,
-    message: `An unexpected error occurred. Please report this issue at 'https://github.com/1varunvc/snyder/issues' including the error ID provided.`,
+    message: userMessage,
   };
 
   // Include uniqueErrorId in the response only if it exists (i.e., for 5xx errors)
