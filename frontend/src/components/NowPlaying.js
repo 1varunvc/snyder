@@ -45,8 +45,20 @@ export default function NowPlaying() {
       <div className="video" ref={player.mountRef} />
 
       <div className="controls">
-        <p className="nowPlayingTitle">{track.title}</p>
-        <p className="trackDetails">{track.channelTitle}</p>
+        <div className="nowPlayingHeader">
+          <div className="trackInfo">
+            <p className="nowPlayingTitle">{track.title}</p>
+            <p className="trackDetails">{track.channelTitle}</p>
+          </div>
+          <button
+            type="button"
+            className="queueToggle"
+            aria-expanded={isQueueOpen}
+            onClick={() => setIsQueueOpen(!isQueueOpen)}
+          >
+            Up next ({upNext.length})
+          </button>
+        </div>
 
         <div className="seek">
           <span>{formatTime(player.time.current)}</span>
@@ -100,14 +112,6 @@ export default function NowPlaying() {
             disabled={!player.isReady}
             onChange={(event) => player.setVolume(Number(event.target.value))}
           />
-          <button
-            type="button"
-            className="queueToggle"
-            aria-expanded={isQueueOpen}
-            onClick={() => setIsQueueOpen(!isQueueOpen)}
-          >
-            Up next ({upNext.length})
-          </button>
         </div>
 
         <p className="notice skipped" role="status">
