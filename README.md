@@ -59,7 +59,7 @@ The rules are in [`backend/youtube/youtubeDataProcessor.js`](backend/youtube/you
 | `backend/youtube` | YouTube requests, and the rules that separate songs from videos |
 | `backend/spotify` and `backend/auth` | Spotify search and login, both switched off |
 | `backend/utils` | Logging, errors, rate limits, and the optional Redis cache |
-| `backend/netlify` | The function that runs the backend on Netlify |
+| `backend/netlify` | The functions that run the backend and one search a month on Netlify |
 | `frontend/src/player` | The queue and the YouTube player |
 | `frontend/src/components` | The interface |
 
@@ -80,7 +80,7 @@ Snyder needs Node.js 22.12 or later and a key for the [YouTube Data API v3](http
 ## Known Limits
 
 - YouTube allows 100 searches a day. Results are kept for a week, so a repeated query does not count. After the limit, the site offers its six songs until midnight Pacific Time.
-- Google may switch off a key that is unused for 90 days. The site then offers the same songs instead of search results.
+- Google may switch off a key that is unused for 90 days, so a scheduled function runs one search a month. If the key is switched off anyway, the site offers the same songs instead of search results.
 - YouTube requires the video to stay visible, so Snyder cannot play audio alone or in the background.
 - Spotify is switched off. A hobby app on Spotify is limited to five listeners, and its owner needs Spotify Premium. The backend can search Spotify, but the interface does not show those results.
 - Playlists, favorites, and an installable app were planned and not built.

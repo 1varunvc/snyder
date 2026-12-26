@@ -110,3 +110,25 @@ test('a query that is a list or an object is refused without a search', async ()
   }
   assert.strictEqual(search.mock.callCount(), 0);
 });
+
+test('the monthly search uses one search, and a failure does not log the key', async () => {
+  const { default: monthlySearch } =
+    await import('../netlify/functions/monthly-search.js');
+  const search = mock.method(axios, 'get', async () => ({
+    data: { items: [video('a', 'Believer', 'ImagineDragonsVEVO')] },
+  }));
+
+  await monthlySearch();
+  assert.strictEqual(search.mock.callCount(), 1);
+  assert.ok(logged.includes('The monthly search found 1 videos'));
+
+  mock.method(axios, 'get', async () => {
+    throw Object.assign(new Error('Request failed with status code 403'), {
+      config: { params: { key: 'secret-key' } },
+    });
+  });
+  await monthlySearch();
+
+  assert.match(logged.at(-1), /The monthly search failed/);
+  assert.strictEqual(logged.join('\n').includes('secret-key'), false);
+});
