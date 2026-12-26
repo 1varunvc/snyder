@@ -1,38 +1,385 @@
-.App {
-  text-align: center;
-}
-
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
-}
-
-.App-header {
-  background-color: #282c34;
+/* This is a mobile-first design. On a phone the player sits at the bottom, and on a wide screen it moves to the right. */
+.page {
   min-height: 100vh;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Room for the player, so that it never covers the end of the results */
+.hasPlayer .content {
+  padding-bottom: calc(max(56.25vw, 200px) + 9.5rem);
+}
+
+.logo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The cyan and red edges of the logo */
+h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.8rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  margin: 1.75rem 0 0.75rem;
+  text-shadow:
+    -2px 0 var(--cyan),
+    2px 0 var(--red);
+}
+
+/* Home */
+.home {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
+  padding: 1rem 1rem 8vh;
 }
 
-.App-link {
-  color: #61dafb;
+.home h1 {
+  width: min(30rem, 90%);
+  margin: 0 0 1.5rem;
 }
 
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
+.home .searchBar {
+  max-width: 38rem;
+}
+
+/* Search bar */
+.searchBar {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  background-color: var(--surface);
+  border-radius: 50px;
+  transition: box-shadow 0.2s;
+}
+
+.searchBar:hover,
+.searchBar:focus-within {
+  box-shadow:
+    -2px 0 0 var(--cyan),
+    2px 0 0 var(--red);
+}
+
+.searchBar input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  padding: 0.8rem 0 0.8rem 1.25rem;
+}
+
+.searchBar button {
+  color: var(--muted);
+  padding: 0 1.1rem;
+}
+
+.icon {
+  display: block;
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: currentColor;
+}
+
+/* Results */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background-color: #000;
+  padding: 0.6rem 1rem;
+}
+
+.header a {
+  flex: none;
+  width: 6.5rem;
+}
+
+.results {
+  flex: 1;
+  width: 100%;
+  max-width: 60rem;
+  padding: 0 1rem;
+}
+
+.notice {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.trackList,
+.queue ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.track {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+
+.track:hover {
+  background-color: var(--surface);
+}
+
+.track.isPlaying {
+  background-color: var(--surface);
+  box-shadow: inset 3px 0 0 var(--cyan);
+}
+
+.trackPlay {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.45rem;
+  text-align: left;
+}
+
+.trackPlay img {
+  flex: none;
+  width: 6rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.trackInfo {
+  min-width: 0;
+}
+
+.trackTitle,
+.trackDetails {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trackTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.trackDetails {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin: 0.2rem 0 0;
+  white-space: nowrap;
+}
+
+.iconButton {
+  color: var(--muted);
+  padding: 0.6rem;
+}
+
+.iconButton:hover:not(:disabled) {
+  color: #fff;
+}
+
+/* Player */
+.nowPlaying {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  max-height: 100vh;
+  background-color: #0b0b0b;
+  border-top: 1px solid #262626;
+}
+
+/* YouTube requires a visible player of at least 200 by 200 pixels */
+.video {
+  flex: none;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  background-color: #000;
+}
+
+.video iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.controls {
+  flex: none;
+  padding: 0.6rem 1rem;
+}
+
+.nowPlayingTitle {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seek {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type='range'] {
+  accent-color: var(--cyan);
+  height: 1.5rem;
+  margin: 0;
+}
+
+.seek input {
+  flex: 1;
+  min-width: 0;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+}
+
+.playButton {
+  color: #fff;
+}
+
+.volume {
+  display: none;
+}
+
+.queueToggle {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-left: auto;
+  padding: 0.6rem 0;
+}
+
+.queue {
+  display: none;
+  overflow-y: auto;
+  padding: 0 0.6rem 1rem;
+}
+
+.queue.isOpen {
+  display: block;
+}
+
+.queue h2 {
+  margin: 0.5rem 0.4rem;
+}
+
+.queue .notice {
+  margin: 0 0.4rem;
+}
+
+/* Footer */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  padding: 1.5rem 1rem;
+}
+
+.footer a {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+.footer a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+@media (min-width: 48rem) {
+  .hasPlayer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 23rem;
   }
-  to {
-    transform: rotate(360deg);
+
+  .hasPlayer .content {
+    padding-bottom: 0;
+  }
+
+  .nowPlaying {
+    position: sticky;
+    inset: 0 auto auto;
+    height: 100vh;
+    border-top: none;
+    border-left: 1px solid #262626;
+  }
+
+  .controls {
+    padding: 1rem;
+  }
+
+  .volume {
+    display: block;
+    width: 6rem;
+    margin-left: 0.75rem;
+  }
+
+  .queueToggle {
+    display: none;
+  }
+
+  .queue {
+    display: block;
+    flex: 1;
+  }
+}
+
+@media (min-width: 64rem) {
+  .hasPlayer {
+    grid-template-columns: minmax(0, 1fr) 26rem;
+  }
+
+  .header {
+    gap: 1.5rem;
+    padding: 0.9rem 2rem;
+  }
+
+  .header a {
+    width: 9rem;
+  }
+
+  .header .searchBar {
+    max-width: 38rem;
+  }
+
+  .results {
+    padding: 0 2rem;
+  }
+
+  .trackPlay img {
+    width: 7.5rem;
   }
 }
