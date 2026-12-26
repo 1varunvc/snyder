@@ -143,12 +143,12 @@ h2,
 
 .header .logoLink {
   flex: none;
-  width: 6.5rem;
+  width: 2.4rem;
 }
 
 /* The search bar grows, so on a wide screen this moves the link to the end */
 .header .iconButton {
-  margin: 0 -0.6rem 0 auto;
+  margin: 0 -0.7rem 0 auto;
 }
 
 .results {
@@ -195,7 +195,7 @@ h2,
   background-color: var(--surface);
 }
 
-.track.isPlaying {
+.track.isCurrent {
   background-color: var(--surface);
   box-shadow: inset 3px 0 0 var(--cyan);
 }
@@ -213,7 +213,9 @@ h2,
 }
 
 .trackPlay img,
-.emptyCover {
+.emptyCover,
+.skeletonImage {
+  background-color: var(--surface);
   flex: none;
   width: 6rem;
   aspect-ratio: 16 / 9;
@@ -224,7 +226,6 @@ h2,
 .emptyCover {
   display: grid;
   place-items: center;
-  background-color: var(--surface);
   color: var(--muted);
 }
 
@@ -256,7 +257,9 @@ h2,
 
 .iconButton {
   color: var(--muted);
-  padding: 0.6rem;
+  flex: none;
+  padding: 0.7rem;
+  transition: color 0.2s;
 }
 
 .iconButton:hover:not(:disabled) {
@@ -309,11 +312,22 @@ h2,
   background-color: #262626;
   border-radius: 50px;
   font-size: 0.85rem;
-  padding: 0.45rem 0.9rem;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  transition: background-color 0.2s;
 }
 
 .pill:hover {
   background-color: #383838;
+}
+
+.pill.primary {
+  background-color: #fff;
+  color: #000;
+}
+
+.pill.primary:hover {
+  background-color: #d9d9d9;
 }
 
 .pill[aria-pressed='true'] {
@@ -342,7 +356,8 @@ h2,
   border-radius: 50px;
   min-width: 0;
   width: 14rem;
-  padding: 0.45rem 0.9rem;
+  height: 2.5rem;
+  padding: 0 1rem;
 }
 
 .backLink {
@@ -382,6 +397,87 @@ h2,
 .favorite[aria-pressed='true'],
 .favorite[aria-pressed='true']:hover:not(:disabled) {
   color: var(--red);
+}
+
+/* Beside the name of the current song. The bars move while it plays. */
+.equalizer {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.4rem;
+  background-image:
+    linear-gradient(var(--cyan), var(--cyan)),
+    linear-gradient(var(--cyan), var(--cyan)),
+    linear-gradient(var(--cyan), var(--cyan));
+  background-position:
+    0 100%,
+    50% 100%,
+    100% 100%;
+  background-repeat: no-repeat;
+  background-size:
+    0.17rem 40%,
+    0.17rem 80%,
+    0.17rem 55%;
+}
+
+/* Placeholders while tracks load */
+.skeletons {
+  padding-top: 4rem;
+}
+
+.listActions + .skeletons,
+.notice + .skeletons {
+  padding-top: 0;
+}
+
+.skeleton {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.45rem;
+}
+
+.skeletonText {
+  background-color: #1f1f1f;
+  border-radius: 6px;
+  height: 1rem;
+  width: min(20rem, 45%);
+}
+
+/* Short messages. They are above the player on an upright phone, and beside it on wider screens. */
+.toastArea {
+  position: fixed;
+  inset: auto 0 1.25rem;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+
+.hasPlayer ~ .toastArea {
+  bottom: calc(max(56.25vw, 200px) + 10rem);
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background-color: #fff;
+  border-radius: 8px;
+  color: #000;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+  padding: 0.7rem 1rem;
+}
+
+/* Only the action can be pressed, so a message never blocks what is under it */
+.toast button {
+  pointer-events: auto;
+  flex: none;
+  font-weight: 700;
+  padding: 0.3rem;
+  text-decoration: underline;
 }
 
 /* Player */
@@ -524,6 +620,34 @@ input[type='range'] {
   }
 }
 
+/* On a phone the names need the width more than the pictures and the spaces do */
+@media (max-width: 29.99rem) {
+  .trackPlay {
+    gap: 0.7rem;
+  }
+
+  .trackPlay img,
+  .emptyCover,
+  .skeletonImage {
+    width: 5.25rem;
+  }
+
+  .listActions {
+    gap: 0.4rem;
+  }
+
+  .listActions .pill {
+    padding: 0 0.8rem;
+  }
+}
+
+/* From here on, the header has room for the whole logo */
+@media (min-width: 30rem) {
+  .header .logoLink {
+    width: 6.5rem;
+  }
+}
+
 /* A phone on its side is included, since a video of the full width would cover all of it */
 @media (min-width: 48rem), (min-width: 30rem) and (orientation: landscape) {
   .hasPlayer {
@@ -537,6 +661,11 @@ input[type='range'] {
 
   .hasPlayer .saveMenu {
     scroll-margin-bottom: 1rem;
+  }
+
+  .hasPlayer ~ .toastArea {
+    right: min(23rem, 55vw);
+    bottom: 1.25rem;
   }
 
   .nowPlaying {
@@ -579,6 +708,10 @@ input[type='range'] {
     grid-template-columns: minmax(0, 1fr) 26rem;
   }
 
+  .hasPlayer ~ .toastArea {
+    right: 26rem;
+  }
+
   .header {
     gap: 1.5rem;
     padding: 0.9rem 2rem;
@@ -597,7 +730,61 @@ input[type='range'] {
   }
 
   .trackPlay img,
-  .emptyCover {
+  .emptyCover,
+  .skeletonImage {
     width: 7.5rem;
+  }
+}
+
+/* Everything stays still for visitors who turn off motion */
+@media (prefers-reduced-motion: no-preference) {
+  .results,
+  .saveMenu,
+  .toast {
+    animation: arrive 0.25s ease-out;
+  }
+
+  .skeletons {
+    animation: breathe 1.2s ease-in-out infinite alternate;
+  }
+
+  .equalizer.isMoving {
+    animation: dance 0.9s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.5;
+  }
+}
+
+@keyframes dance {
+  0% {
+    background-size:
+      0.17rem 35%,
+      0.17rem 95%,
+      0.17rem 50%;
+  }
+
+  50% {
+    background-size:
+      0.17rem 90%,
+      0.17rem 40%,
+      0.17rem 75%;
+  }
+
+  100% {
+    background-size:
+      0.17rem 55%,
+      0.17rem 70%,
+      0.17rem 100%;
   }
 }

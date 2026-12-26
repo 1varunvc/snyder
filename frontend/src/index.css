@@ -3,6 +3,8 @@
   --red: #fc0000;
   --surface: #151515;
   --muted: #a6a6a6;
+
+  color-scheme: dark;
 }
 
 * {
