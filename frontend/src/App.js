@@ -1,5 +1,6 @@
 // App.js
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import Footer from './components/Footer';
 import Logo from './components/Logo';
 import NowPlaying from './components/NowPlaying';
@@ -14,6 +15,8 @@ const readQuery = () =>
 
 function Page() {
   const [query, setQuery] = useState(readQuery);
+  const [attempt, setAttempt] = useState(0);
+  const headingRef = useRef(null);
   const { tracks } = useQueue();
 
   useEffect(() => {
@@ -24,9 +27,17 @@ function Page() {
 
   // Changing the address without loading a new page keeps the music playing
   const goTo = (nextQuery) => {
-    const address = nextQuery ? `/?q=${encodeURIComponent(nextQuery)}` : '/';
-    window.history.pushState(null, '', address);
-    setQuery(nextQuery);
+    if (nextQuery !== query) {
+      const address = nextQuery ? `/?q=${encodeURIComponent(nextQuery)}` : '/';
+      window.history.pushState(null, '', address);
+    }
+
+    // The new heading has to be on the page before it can take the focus
+    flushSync(() => {
+      setQuery(nextQuery);
+      setAttempt((previous) => previous + 1);
+    });
+    headingRef.current.focus();
     window.scrollTo(0, 0);
   };
 
@@ -47,13 +58,15 @@ function Page() {
               <SearchBar query={query} onSearch={goTo} />
             </header>
             <main className="results">
-              <h1 className="visuallyHidden">Results for {query}</h1>
-              <Results query={query} />
+              <h1 className="visuallyHidden" ref={headingRef} tabIndex={-1}>
+                Results for {query}
+              </h1>
+              <Results query={query} attempt={attempt} />
             </main>
           </>
         ) : (
           <main className="home">
-            <h1>
+            <h1 ref={headingRef} tabIndex={-1}>
               <Logo isAnimated />
             </h1>
             <SearchBar query="" onSearch={goTo} />
