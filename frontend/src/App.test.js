@@ -2,49 +2,16 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
+import {
+  click,
+  player,
+  resetPage,
+  respond,
+  search,
+  track,
+} from './testHelpers';
 
-const track = (videoId, title) => ({
-  videoId,
-  title,
-  channelTitle: 'Artist',
-  videoYear: 2024,
-  thumbnails: { medium: { url: `https://i.ytimg.com/vi/${videoId}.jpg` } },
-});
-
-// Stands in for the YouTube player and records what it was asked to play
-let player;
-
-class FakePlayer {
-  constructor(element, options) {
-    this.events = options.events;
-    this.played = [options.videoId];
-    player = this;
-    Promise.resolve().then(() => act(() => this.events.onReady()));
-  }
-
-  loadVideoById(videoId) {
-    this.played.push(videoId);
-  }
-
-  destroy() {}
-}
-
-const respond = (status, audios = [], videos = []) => {
-  global.fetch = jest.fn().mockResolvedValue({
-    ok: status === 200,
-    status,
-    json: async () => ({ youtube: { tracks: { audios, videos } } }),
-  });
-};
-
-const search = (text) =>
-  userEvent.type(screen.getByRole('searchbox'), `${text}{enter}`);
-
-beforeEach(() => {
-  window.history.replaceState(null, '', '/');
-  window.scrollTo = jest.fn();
-  window.YT = { Player: FakePlayer };
-});
+beforeEach(() => resetPage());
 
 test('a chosen song plays, and the next one follows when it ends', async () => {
   respond(
@@ -76,9 +43,8 @@ test('a song can be added to the queue and removed from it', async () => {
 
   search('song');
   userEvent.click(await screen.findByRole('button', { name: /^First/ }));
-  userEvent.click(
-    screen.getByRole('button', { name: 'Add Clip to the queue' })
-  );
+  click('Add Clip to a list');
+  click('Queue');
   expect(await screen.findByText('Up next (1)')).toBeInTheDocument();
 
   userEvent.click(
@@ -106,9 +72,8 @@ test('a song that is added after the last one has ended starts right away', asyn
   userEvent.click(await screen.findByRole('button', { name: /^First/ }));
   await act(async () => {});
   act(() => player.events.onStateChange({ data: 0 }));
-  userEvent.click(
-    screen.getByRole('button', { name: 'Add Clip to the queue' })
-  );
+  click('Add Clip to a list');
+  click('Queue');
 
   await waitFor(() => expect(player.played).toEqual(['a', 'c']));
 });
