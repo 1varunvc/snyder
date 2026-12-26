@@ -1,6 +1,4 @@
 // config/productionHouses.js
-const normalizeText = (text) => text.toLowerCase().replace(/[^\w\s]/gi, '');
-
 const productionHouses = [
   'Sony Music Entertainment',
   'Universal Music Group',
@@ -37,10 +35,8 @@ const productionHouses = [
   'T-Series Classics',
   'T-Series Regional',
   'T-Series Islamic Music',
-  'T-Series StageWorks'
+  'T-Series StageWorks',
   // Add more known production house names here
 ];
 
-const normalizedProductionHouses = productionHouses.map(normalizeText);
-
-module.exports = normalizedProductionHouses;
+module.exports = productionHouses;

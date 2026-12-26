@@ -22,6 +22,10 @@ router.use(checkDevelopmentMode);
 router.use(regionMiddleware);
 
 router.get('/search', youtubeLimiter, youtubeController.searchVideos);
-router.get('/details/:videoId', youtubeLimiter, youtubeController.getVideoDetails);
+router.get(
+  '/details/:videoId',
+  youtubeLimiter,
+  youtubeController.getVideoDetails
+);
 
 module.exports = router;

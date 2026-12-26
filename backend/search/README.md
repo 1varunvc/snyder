@@ -13,6 +13,6 @@ This directory contains the logic for handling search queries in the application
 - **Result Aggregation**: Combines results from multiple data sources (YouTube and Spotify) and returns them as a unified JSON response.
 
 ## Example Usage:
-- To search for a query: `GET http://localhost:3000/api/search?q=your_query`
+- To search for a query: `GET http://localhost:3001/api/search?q=your_query`
  
   This will return a JSON response with search results from both YouTube and Spotify.

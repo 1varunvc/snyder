@@ -1,11 +1,19 @@
 // search/searchService.js
+// noinspection ExceptionCaughtLocallyJS
+
 const spotifyAPI = require('../spotify/spotifyAPI');
 const youtubeAPI = require('../youtube/youtubeAPI');
 const youtubeDataProcessor = require('../youtube/youtubeDataProcessor');
 const config = require('../config/config');
 const logger = require('../utils/logger');
 const cache = require('../utils/cache');
+const { ERROR_DEFINITIONS, ERRORS } = require('../utils/errorHandling/errors');
 
+/**
+ * Service to perform unified search across Spotify and YouTube integrations.
+ * @param {string} query - The search query.
+ * @returns {object} - The search results.
+ */
 exports.unifiedSearch = async (query) => {
   const cacheKey = `unifiedSearch:${query}`;
   const CACHE_TTL = 2592000; // 30 days, in seconds
@@ -14,7 +22,9 @@ exports.unifiedSearch = async (query) => {
     // Check if data is in cache
     const cachedData = await cache.get(cacheKey);
     if (cachedData) {
-      logger.info(`Serving unified search results from cache for query: ${query}`);
+      logger.info(
+        `Serving unified search results from cache for query: ${query}`
+      );
       return cachedData;
     }
 
@@ -38,12 +48,18 @@ exports.unifiedSearch = async (query) => {
           })
           .catch((error) => {
             logger.error(`Error in Spotify search: ${error}`);
-            results.spotify = { error: 'Failed to fetch Spotify data' };
+            results.spotify = {
+              error: ERROR_DEFINITIONS[ERRORS.SPOTIFY_FETCH_FAILED].message,
+              errorCode: ERRORS.SPOTIFY_FETCH_FAILED,
+            };
           })
       );
     } else {
       logger.info('Spotify integration is disabled, skipping Spotify search');
-      results.spotify = { error: 'Spotify integration is disabled' };
+      results.spotify = {
+        error: ERROR_DEFINITIONS[ERRORS.SPOTIFY_DISABLED].message,
+        errorCode: ERRORS.SPOTIFY_DISABLED,
+      };
     }
 
     // Check if YouTube integration is enabled
@@ -53,24 +69,22 @@ exports.unifiedSearch = async (query) => {
         youtubeAPI
           .searchVideos(query)
           .then((apiResults) => {
-            const processedResults = youtubeDataProcessor.processSearchResults(apiResults);
+            const processedResults =
+              youtubeDataProcessor.processSearchResults(apiResults);
             results.youtube = processedResults.youtube;
           })
           .catch((error) => {
             logger.error(`Error in YouTube search: ${error}`);
-            results.youtube = { error: 'Failed to fetch YouTube data' };
+            // Instead of setting error fields, throw the AppError from YouTube service
+            throw error;
           })
       );
     } else {
       logger.info('YouTube integration is disabled, skipping YouTube search');
-      results.youtube = { error: 'YouTube integration is disabled' };
-    }
-
-    // If no integrations are enabled, throw an error
-    if (searchPromises.length === 0) {
-      logger.warn('No integrations are enabled, cannot perform search');
-      // noinspection ExceptionCaughtLocallyJS
-      throw new Error('No integrations are enabled for search');
+      results.youtube = {
+        error: ERROR_DEFINITIONS[ERRORS.YOUTUBE_DISABLED].message,
+        errorCode: ERRORS.YOUTUBE_DISABLED,
+      };
     }
 
     // Wait for all enabled searches to complete
@@ -78,12 +92,18 @@ exports.unifiedSearch = async (query) => {
 
     logger.debug('Searches completed');
 
-    // Cache the unified search results
-    await cache.set(cacheKey, results, CACHE_TTL);
+    // Cache the results only if every enabled search worked, so that a failed one is tried again next time
+    const hasFailed =
+      results.youtube.error ||
+      results.spotify.errorCode === ERRORS.SPOTIFY_FETCH_FAILED;
+    if (!hasFailed) {
+      await cache.set(cacheKey, results, CACHE_TTL);
+    }
 
     return results;
   } catch (error) {
     logger.error(`Error in unifiedSearch: ${error}`);
+    // Re-throw the error to be handled by the controller
     throw error;
   }
 };

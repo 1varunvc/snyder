@@ -1,5 +1,3 @@
-# README.md for Test Module
-
 # Test Module
 This directory contains routes and controllers used for testing and debugging the application, mainly used in development mode. It provides basic endpoints to check the configuration, session details, and other checks during the development process.
 

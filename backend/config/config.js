@@ -3,7 +3,8 @@ const dotenv = require('dotenv');
 const path = require('path');
 const logger = require('../utils/logger');
 
-const NODE_ENV = process.env.NODE_ENV || 'development';
+// A host does not have to set this. 'npm run start:dev' sets it to 'development'.
+const NODE_ENV = process.env.NODE_ENV || 'production';
 
 const envFile =
   NODE_ENV === 'production'
@@ -15,14 +16,18 @@ const envFile =
 const result = dotenv.config({ path: envFile });
 
 if (result.error) {
-  logger.error(`Error loading ${envFile}:`, result.error);
-  process.exit(1);
+  // A host such as Netlify sets the variables itself, so a missing file is not a failure
+  logger.info(`No configuration file at ${envFile}. Using the environment.`);
 } else {
   logger.info(`Configuration loaded from ${envFile}`);
 }
 
-logger.debug(`ENABLE_SPOTIFY_INTEGRATION: ${process.env.ENABLE_SPOTIFY_INTEGRATION}`);
-logger.debug(`ENABLE_YOUTUBE_INTEGRATION: ${process.env.ENABLE_YOUTUBE_INTEGRATION}`);
+logger.debug(
+  `ENABLE_SPOTIFY_INTEGRATION: ${process.env.ENABLE_SPOTIFY_INTEGRATION}`
+);
+logger.debug(
+  `ENABLE_YOUTUBE_INTEGRATION: ${process.env.ENABLE_YOUTUBE_INTEGRATION}`
+);
 logger.debug(`ENABLE_AUTH_ROUTES: ${process.env.ENABLE_AUTH_ROUTES}`);
 logger.debug(`ENABLE_CACHE: ${process.env.ENABLE_CACHE}`);
 
@@ -45,9 +50,7 @@ module.exports = {
     enableSpotifyIntegration: process.env.ENABLE_SPOTIFY_INTEGRATION === 'true',
   },
   youtube: {
-    apiKeys: process.env.YOUTUBE_API_KEYS
-      ? process.env.YOUTUBE_API_KEYS.split(',')
-      : [],
+    apiKey: process.env.YOUTUBE_API_KEY,
     enableYouTubeIntegration: process.env.ENABLE_YOUTUBE_INTEGRATION === 'true',
   },
   redis: {

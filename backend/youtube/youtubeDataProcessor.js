@@ -1,8 +1,8 @@
 // youtube/youtubeDataProcessor.js
+const he = require('he');
 const productionHouses = require('../config/productionHouses');
 const logger = require('../utils/logger');
 const { formatCount } = require('../utils/formatter');
-
 
 // TODO: Fix these typedefs; they are not properly organised below.
 /**
@@ -31,17 +31,18 @@ function normalizeText(text) {
   return text.toLowerCase().replace(/[^\w\s]/gi, '');
 }
 
-// noinspection JSUnusedLocalSymbols
 /**
- * Check if the channel is an Official Artist Channel (OAC).
- * @param {string} channelId - The channel ID.
- * @returns {boolean} True if the channel is an OAC, false otherwise.
+ * Normalize a channel name, so that 'Sony Music India', 'SonyMusicIndiaVEVO', and 'Sony Music India - Topic' are all the same.
+ * @param {string} channelTitle - The channel name to normalize.
+ * @returns {string} The normalized channel name.
  */
-function isOfficialArtistChannel(channelId) {
-  // Placeholder implementation
-  // You may need to call YouTube API or maintain a list of OAC channel IDs
-  return false; // Placeholder
+function normalizeChannelTitle(channelTitle) {
+  return normalizeText(channelTitle.replace(/ - topic$/i, ''))
+    .replace(/vevo|music/g, '')
+    .replace(/\s+/g, '');
 }
+
+const normalizedProductionHouses = productionHouses.map(normalizeChannelTitle);
 
 /**
  * Classify a video item as 'Audio' or 'Video' based on specified criteria.
@@ -51,12 +52,10 @@ function isOfficialArtistChannel(channelId) {
 function classifyVideo(item) {
   const title = normalizeText(item.snippet.title).replace(/\s+/g, '');
   const description = normalizeText(item.snippet.description);
-  let channelTitle = normalizeText(item.snippet.channelTitle)
-    .replace(/vevo|music| - topic/gi, '')
-    .replace(/\s+/g, '');
+  const channelTitle = normalizeChannelTitle(item.snippet.channelTitle);
   const channelId = item.snippet.channelId;
 
-  logger.silly("[Step 0] Initializing variables:");
+  logger.silly('[Step 0] Initializing variables:');
   logger.silly(`videoId: ${item.id.videoId}`);
   logger.silly(`Title: ${title}`);
   logger.silly(`Description: ${description}`);
@@ -65,55 +64,61 @@ function classifyVideo(item) {
 
   // Step 1: Check if description starts with 'provided to youtube by'
   if (description.startsWith('provided to youtube by')) {
-    logger.silly("[Step 1] Description starts with 'provided to youtube by'. Classifying as 'Audio'.");
+    logger.silly(
+      "[Step 1] Description starts with 'provided to youtube by'. Classifying as 'Audio'."
+    );
     return 'Audio';
   }
 
-  logger.silly("[Step 1] Description does not start with 'provided to youtube by'. Proceeding to Step 2.");
+  logger.silly(
+    "[Step 1] Description does not start with 'provided to youtube by'. Proceeding to Step 2."
+  );
 
   // Step 2: Check if title contains specified keywords
   const keywordsRegex = /(audio|lyrics|lyrical|lyric)/;
   const containsKeywords = keywordsRegex.test(title);
 
-  logger.silly("[Step 2] Checking for keywords in title:");
+  logger.silly('[Step 2] Checking for keywords in title:');
   logger.silly(`Keywords Regex: ${keywordsRegex}`);
   logger.silly(`Contains Keywords: ${containsKeywords}`);
 
   if (!containsKeywords) {
-    logger.silly("[Step 2] Title does not contain relevant keywords. Classifying as 'Video'.");
+    logger.silly(
+      "[Step 2] Title does not contain relevant keywords. Classifying as 'Video'."
+    );
     return 'Video';
   }
 
-  logger.silly("[Step 2] Title contains relevant keywords. Proceeding to Step 2b.");
-
-  // // Step 2b: Identify if the uploader is an Official Artist Channel
-  // const isOfficialArtist = isOfficialArtistChannel(channelId);
-  // logger.silly("[Step 2b] Checking if uploader is an Official Artist Channel:");
-  // logger.silly(`Is Official Artist Channel: ${isOfficialArtist}`);
-  //
-  // if (isOfficialArtist) {
-  //   logger.silly("[Step 2b] Uploader is an Official Artist Channel. Classifying as 'Audio'.");
-  //   return 'Audio';
-  // }
-  //
-  // logger.silly("[Step 2b] Uploader is not an Official Artist Channel. Proceeding to Step 2c.");
+  logger.silly(
+    '[Step 2] Title contains relevant keywords. Proceeding to Step 2c.'
+  );
 
   // Step 2c: Fallback strategies
-  logger.silly("[Step 2c] Fallback strategy: Checking if title includes channel-specific variations.");
+  logger.silly(
+    '[Step 2c] Fallback strategy: Checking if title includes channel-specific variations.'
+  );
   if (channelTitle && title.includes(channelTitle)) {
-  logger.silly("[Step 2c] Title matches channel-specific variations. Classifying as 'Audio'.");
+    logger.silly(
+      "[Step 2c] Title matches channel-specific variations. Classifying as 'Audio'."
+    );
     return 'Audio';
   }
 
-  logger.silly("[Step 2c] Title does not match channel-specific variations. Checking production houses.");
+  logger.silly(
+    '[Step 2c] Title does not match channel-specific variations. Checking production houses.'
+  );
 
   // ii. Check if channelTitle is a known production house
-  const isProductionHouse = productionHouses.includes(channelTitle);
-  logger.silly("[Step 2c] Checking if channel title is a known production house:");
+  const isProductionHouse = normalizedProductionHouses.includes(channelTitle);
+  logger.silly(
+    '[Step 2c] Checking if channel title is a known production house:'
+  );
   logger.silly(`Is Production House: ${isProductionHouse}`);
 
   if (isProductionHouse) {
-    logger.silly("[Step 2c] Channel is a known production house. Classifying as 'Audio'.");
+    logger.silly(
+      "[Step 2c] Channel is a known production house. Classifying as 'Audio'."
+    );
     return 'Audio';
   }
 
@@ -121,7 +126,6 @@ function classifyVideo(item) {
   logger.silly("[Step 2c] None of the conditions met. Classifying as 'Video'.");
   return 'Video';
 }
-
 
 exports.processSearchResults = (apiResults) => {
   const items = apiResults.items || [];
@@ -135,17 +139,25 @@ exports.processSearchResults = (apiResults) => {
       return;
     }
 
-    const classification = classifyVideo(item);
+    // YouTube escapes characters in the text of search results, such as '&amp;' for '&'
+    const snippet = {
+      ...item.snippet,
+      title: he.decode(item.snippet.title || ''),
+      channelTitle: he.decode(item.snippet.channelTitle || ''),
+      description: he.decode(item.snippet.description || ''),
+    };
+
+    const classification = classifyVideo({ ...item, snippet });
 
     const processedItem = {
       videoId: item.id.videoId,
-      title: item.snippet.title || 'Unknown Title',
-      videoYear: item.snippet.publishedAt
-        ? new Date(item.snippet.publishedAt).getFullYear()
+      title: snippet.title || 'Unknown Title',
+      videoYear: snippet.publishedAt
+        ? new Date(snippet.publishedAt).getFullYear()
         : 'Unknown Year',
-      thumbnails: item.snippet.thumbnails,
-      channelTitle: item.snippet.channelTitle || 'Unknown Channel',
-      description: item.snippet.description || 'No Description Available',
+      thumbnails: snippet.thumbnails,
+      channelTitle: snippet.channelTitle || 'Unknown Channel',
+      description: snippet.description || 'No Description Available',
     };
 
     if (classification === 'Audio') {
@@ -164,7 +176,7 @@ exports.processSearchResults = (apiResults) => {
       artists: [],
       albums: [],
       playlists: [],
-    }
+    },
     // Similarly, the following for spotifyDataProcessor.js (once implemented.)
     // spotify: {
     //   tracks: {

@@ -7,7 +7,7 @@ exports.getConfig = (req, res) => {
   res.json({
     port: config.port,
     spotifyClientIdsCount: config.spotify.clientIds.length,
-    youtubeApiKeysCount: config.youtube.apiKeys.length,
+    hasYouTubeApiKey: Boolean(config.youtube.apiKey),
     nodeEnv: config.nodeEnv,
     enableAuthRoutes: config.enableAuthRoutes,
     enableSpotifyIntegration: config.spotify.enableSpotifyIntegration,

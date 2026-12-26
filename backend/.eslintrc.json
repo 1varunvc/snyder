@@ -8,12 +8,34 @@
     "eslint:recommended",
     "plugin:prettier/recommended"
   ],
+  "ignorePatterns": [
+    ".netlify"
+  ],
   "parserOptions": {
     "ecmaVersion": 12
   },
-  "plugins": ["prettier"],
+  "plugins": [
+    "prettier"
+  ],
   "rules": {
     "prettier/prettier": "error",
-    "no-console": "warn"
-  }
+    "no-console": "warn",
+    "no-inner-declarations": "off",
+    "no-unused-vars": [
+      "error",
+      {
+        "args": "none"
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "netlify/**"
+      ],
+      "parserOptions": {
+        "sourceType": "module"
+      }
+    }
+  ]
 }

@@ -1,7 +1,5 @@
 // server.js
 const express = require('express');
-const session = require('express-session');
-const passport = require('passport');
 const config = require('./config/config');
 const { authRoutes } = require('./auth');
 const { spotifyRoutes } = require('./spotify');
@@ -10,40 +8,51 @@ const { searchRoutes } = require('./search');
 const { testRoutes } = require('./test');
 const { globalLimiter, errorHandler, logger } = require('./utils');
 const redisClient = require('./utils/redisClient'); // Import the Redis client
-
-require('./auth/authService'); // Initialize passport strategies
+const AppError = require('./utils/errorHandling/AppError'); // Import AppError
+const { ERRORS } = require('./utils/errorHandling/errors');
 
 const app = express();
+
+// Handle uncaught exceptions before the server starts
+process.on('uncaughtException', (err) => {
+  logger.error(`Uncaught Exception: ${err.message}`);
+  logger.error(err.stack);
+  process.exit(1); // Exit the process immediately
+});
 
 logger.info('Starting the Express server');
 
 // Apply global rate limiter
 app.use(globalLimiter);
 
-// Configure Express session
-app.use(
-  session({
-    secret: config.sessionSecret,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      secure: config.nodeEnv === 'production', // Set to true in production
-      httpOnly: true, // Helps prevent XSS
-      maxAge: 24 * 60 * 60 * 1000, // 1 day
-    },
-  })
-);
-
-logger.debug('Express session configured');
-
-// Initialize Passport
-app.use(passport.initialize());
-app.use(passport.session());
-
-logger.debug('Passport initialized');
-
-// Use authentication routes if enabled
+// Use sessions and authentication routes if enabled. They need Spotify credentials and a session secret.
 if (config.enableAuthRoutes) {
+  const session = require('express-session');
+  const passport = require('passport');
+  require('./auth/authService'); // Initialize passport strategies
+
+  // Configure Express session
+  app.use(
+    session({
+      secret: config.sessionSecret,
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        secure: config.nodeEnv === 'production', // Set to true in production
+        httpOnly: true, // Helps prevent XSS
+        maxAge: 24 * 60 * 60 * 1000, // 1 day
+      },
+    })
+  );
+
+  logger.debug('Express session configured');
+
+  // Initialize Passport
+  app.use(passport.initialize());
+  app.use(passport.session());
+
+  logger.debug('Passport initialized');
+
   logger.info('Authentication routes are enabled');
   app.use('/auth', authRoutes);
 } else {
@@ -69,7 +78,7 @@ app.use('/api', searchRoutes);
 
 // Mount testRoutes only in development
 if (config.nodeEnv === 'development') {
-  logger.info('Node environment is development, mounting test routes');
+  logger.info(`Node environment is 'development', mounting test routes.`);
   app.use('/', testRoutes);
 } else {
   logger.info('Test routes are not enabled');
@@ -78,7 +87,13 @@ if (config.nodeEnv === 'development') {
 // Default route
 app.get('/', (req, res) => {
   logger.debug('Received request on default route');
-  res.send('Welcome to Snyder: An upcoming music platform.');
+  res.status(200).send('Welcome to the Snyder API.');
+});
+
+// Handle undefined routes
+app.all('*', (req, res, next) => {
+  logger.warn(`Undefined route accessed: ${req.originalUrl}`);
+  next(new AppError(ERRORS.ROUTE_NOT_FOUND));
 });
 
 // Error handling middleware
@@ -101,16 +116,29 @@ const startServer = async () => {
       process.exit(1); // Exit the application if Redis connection fails
     }
   } else {
-    logger.info('Caching is disabled. Starting server without Redis connection...');
+    logger.info(
+      'Caching is disabled. Starting server without Redis connection...'
+    );
   }
 
-  app.listen(config.port, () => {
+  const server = app.listen(config.port, () => {
     logger.info(`Server is running on http://localhost:${config.port}`);
+  });
+
+  // Handle unhandled promise rejections
+  process.on('unhandledRejection', (reason, promise) => {
+    logger.error(`Unhandled Rejection at: ${promise}, reason: ${reason}`);
+    // Close server & exit process
+    server.close(() => {
+      process.exit(1);
+    });
   });
 };
 
-// Start the server
-startServer();
+// Netlify imports the app and runs it as a function, so the server starts only when this file is run directly
+if (require.main === module) {
+  startServer();
+}
 
 // Graceful shutdown handler
 process.on('SIGINT', async () => {
@@ -128,3 +156,5 @@ process.on('SIGINT', async () => {
   logger.info('Shutting down the server...');
   process.exit();
 });
+
+module.exports = app;

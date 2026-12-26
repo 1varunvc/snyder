@@ -21,7 +21,8 @@ if (config.spotify.enableSpotifyIntegration) {
       },
       headers: {
         Authorization:
-          'Basic ' + Buffer.from(clientId + ':' + clientSecret).toString('base64'),
+          'Basic ' +
+          Buffer.from(clientId + ':' + clientSecret).toString('base64'),
         'Content-Type': 'application/x-www-form-urlencoded',
       },
     };
@@ -34,8 +35,11 @@ if (config.spotify.enableSpotifyIntegration) {
       logger.info(`New token obtained for client ID: ${clientId}`);
       return { accessToken, expiresIn };
     } catch (error) {
-      logger.error(`Failed to get access token: ${error.response ? error.response.data : error
-      }`);
+      logger.error(
+        `Failed to get access token: ${
+          error.response ? error.response.data : error
+        }`
+      );
       throw error;
     }
   }
@@ -93,7 +97,9 @@ if (config.spotify.enableSpotifyIntegration) {
   // Handle rate limit by switching to next client
   function handleRateLimit() {
     currentClientIndex = (currentClientIndex + 1) % tokens.length;
-    logger.warn(`Rate limit hit. Switched to client index: ${currentClientIndex}`);
+    logger.warn(
+      `Rate limit hit. Switched to client index: ${currentClientIndex}`
+    );
   }
 
   // Initialize tokens at startup
