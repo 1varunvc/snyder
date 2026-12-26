@@ -16,8 +16,13 @@
   padding-bottom: calc(max(56.25vw, 200px) + 9.5rem);
 }
 
-.hasPlayer .saveMenu {
-  scroll-margin-bottom: calc(max(56.25vw, 200px) + 10.5rem);
+/* The focus must not move behind the header or the player */
+html {
+  scroll-padding: 5rem 0 1rem;
+}
+
+html:has(.hasPlayer) {
+  scroll-padding-bottom: calc(max(56.25vw, 200px) + 10.5rem);
 }
 
 .logo {
@@ -163,8 +168,9 @@ h2,
   line-height: 1.5;
 }
 
+/* An empty status stays in the page, or a screen reader would miss its first message */
 .notice:empty {
-  display: none;
+  margin: 0;
 }
 
 .youtubeLogo {
@@ -290,8 +296,8 @@ h2,
 
 .saveMenu {
   flex-basis: 100%;
+  min-width: 0;
   padding: 0.4rem 0.45rem 0.75rem;
-  scroll-margin: 5rem 0 1rem;
 }
 
 .saveMenu .notice {
@@ -566,7 +572,7 @@ input[type='range'] {
   color: var(--muted);
   flex: none;
   font-size: 0.85rem;
-  padding: 0.6rem 0;
+  padding: 0.8rem 0;
 }
 
 .skipped {
@@ -641,6 +647,26 @@ input[type='range'] {
   }
 }
 
+/* A narrow page that is zoomed far in is not high enough for a fixed player, so the player ends the page there */
+@media (max-width: 29.99rem) and (max-height: 30rem) {
+  .nowPlaying {
+    position: static;
+    max-height: none;
+  }
+
+  .hasPlayer .content {
+    padding-bottom: 0;
+  }
+
+  .hasPlayer ~ .toastArea {
+    bottom: 1.25rem;
+  }
+
+  html:has(.hasPlayer) {
+    scroll-padding-bottom: 1rem;
+  }
+}
+
 /* From here on, the header has room for the whole logo */
 @media (min-width: 30rem) {
   .header .logoLink {
@@ -659,8 +685,8 @@ input[type='range'] {
     padding-bottom: 0;
   }
 
-  .hasPlayer .saveMenu {
-    scroll-margin-bottom: 1rem;
+  html:has(.hasPlayer) {
+    scroll-padding-bottom: 1rem;
   }
 
   .hasPlayer ~ .toastArea {

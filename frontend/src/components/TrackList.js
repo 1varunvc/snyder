@@ -1,5 +1,5 @@
 // components/TrackList.js
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueue } from '../context/QueueContext';
 import Icon from './Icon';
 import SaveMenu from './SaveMenu';
@@ -13,6 +13,14 @@ export default function TrackList({ tracks }) {
   const listRef = useRef(null);
   const playingId = queued[index]?.videoId;
 
+  // A song can leave the list through its own menu, which takes the focus with it
+  const isGone = openId && !tracks.some(({ videoId }) => videoId === openId);
+  useEffect(() => {
+    if (!isGone) return;
+    setOpenId(null);
+    listRef.current.focus({ preventScroll: true });
+  }, [isGone]);
+
   // The menu disappears with the focus inside it, so the focus goes back to the button that opened it
   const closeMenu = () => {
     listRef.current.querySelector('[aria-expanded="true"]').focus();
@@ -20,7 +28,7 @@ export default function TrackList({ tracks }) {
   };
 
   return (
-    <ul className="trackList" ref={listRef}>
+    <ul className="trackList" ref={listRef} tabIndex={-1}>
       {tracks.map((track, i) => {
         const isOpen = track.videoId === openId;
         const isCurrent = track.videoId === playingId;
@@ -35,7 +43,7 @@ export default function TrackList({ tracks }) {
               aria-current={isCurrent || undefined}
               onClick={() => dispatch({ type: 'play', tracks, index: i })}
             >
-              <img src={track.thumbnails.medium.url} alt="" loading="lazy" />
+              <img src={track.thumbnails.medium?.url} alt="" loading="lazy" />
               <span className="trackInfo">
                 <span className="trackTitle">{track.title}</span>
                 <span className="trackDetails">
@@ -44,7 +52,9 @@ export default function TrackList({ tracks }) {
                       className={isPlaying ? 'equalizer isMoving' : 'equalizer'}
                     />
                   )}
-                  {track.channelTitle} &#8226; {track.videoYear}
+                  {[track.channelTitle, track.videoYear]
+                    .filter(Boolean)
+                    .join(' \u2022 ')}
                 </span>
               </span>
             </button>

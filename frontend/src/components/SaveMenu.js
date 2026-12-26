@@ -35,6 +35,16 @@ export default function SaveMenu({ track, onClose }) {
     onClose();
   };
 
+  const toggle = (list, name, videoIds) => {
+    const position = videoIds.indexOf(track.videoId);
+    change({ type: 'toggle', list, track });
+    if (position === -1) return;
+    showToast(`Removed from "${name}"`, {
+      label: 'Undo',
+      run: () => change({ type: 'insert', list, track, position }),
+    });
+  };
+
   const createPlaylist = (name) => {
     const id = Date.now().toString(36);
     change({ type: 'createPlaylist', id, name, tracks: [track] });
@@ -62,7 +72,7 @@ export default function SaveMenu({ track, onClose }) {
             type="button"
             className="pill"
             aria-pressed={isInList}
-            onClick={() => change({ type: 'toggle', list: id, track })}
+            onClick={() => toggle(id, name, videoIds)}
           >
             <Icon name={isInList ? 'check' : 'add'} />
             <span className="pillName">{name}</span>

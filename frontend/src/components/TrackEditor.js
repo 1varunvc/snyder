@@ -28,6 +28,7 @@ export default function TrackEditor({ list, tracks, isSortable, headingRef }) {
     const [up, down] = row.querySelectorAll('button');
     const [pressed, other] = step < 0 ? [up, down] : [down, up];
     (pressed.disabled ? other : pressed).focus();
+    row.scrollIntoView({ block: 'nearest' }); // A button that kept the focus does not scroll by itself
   };
 
   const remove = (track, i) => {
