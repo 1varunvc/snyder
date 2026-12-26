@@ -1,4 +1,4 @@
-/* Netlify shows a badge in the bottom right corner of every page, so the last lines of the footer and the queue leave room for it. */
+/* Netlify can show a badge in the bottom right corner of every page, so the last lines of the footer and the queue leave room for it. */
 
 /* This is a mobile-first design. On an upright phone the player sits at the bottom, and on wider screens it moves to the right. */
 .page {
@@ -16,6 +16,10 @@
   padding-bottom: calc(max(56.25vw, 200px) + 9.5rem);
 }
 
+.hasPlayer .saveMenu {
+  scroll-margin-bottom: calc(max(56.25vw, 200px) + 10.5rem);
+}
+
 .logo {
   display: block;
   width: 100%;
@@ -31,7 +35,8 @@
 }
 
 /* The cyan and red edges of the logo */
-h2 {
+h2,
+.pageTitle {
   font-family: 'Bebas Neue', sans-serif;
   font-size: 1.8rem;
   font-weight: 400;
@@ -59,6 +64,31 @@ h2 {
 
 .home .searchBar {
   max-width: 38rem;
+}
+
+.libraryLink {
+  color: var(--muted);
+  margin-top: 1.5rem;
+  text-decoration: none;
+}
+
+.libraryLink:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.successor {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  margin: 3rem 0 0;
+  max-width: 26rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.successor a {
+  color: #fff;
 }
 
 /* Search bar */
@@ -111,9 +141,14 @@ h2 {
   padding: 0.6rem 1rem;
 }
 
-.header a {
+.header .logoLink {
   flex: none;
   width: 6.5rem;
+}
+
+/* The search bar grows, so on a wide screen this moves the link to the end */
+.header .iconButton {
+  margin: 0 -0.6rem 0 auto;
 }
 
 .results {
@@ -126,6 +161,21 @@ h2 {
 .notice {
   color: var(--muted);
   line-height: 1.5;
+}
+
+.notice:empty {
+  display: none;
+}
+
+.youtubeLogo {
+  float: right;
+  margin-top: 2rem;
+}
+
+.youtubeLogo img {
+  display: block;
+  width: auto;
+  height: 24px;
 }
 
 .trackList,
@@ -151,6 +201,7 @@ h2 {
 }
 
 .trackPlay {
+  color: inherit;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -158,14 +209,23 @@ h2 {
   gap: 0.9rem;
   padding: 0.45rem;
   text-align: left;
+  text-decoration: none;
 }
 
-.trackPlay img {
+.trackPlay img,
+.emptyCover {
   flex: none;
   width: 6rem;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: 6px;
+}
+
+.emptyCover {
+  display: grid;
+  place-items: center;
+  background-color: var(--surface);
+  color: var(--muted);
 }
 
 .trackInfo {
@@ -201,6 +261,127 @@ h2 {
 
 .iconButton:hover:not(:disabled) {
   color: #fff;
+}
+
+/* The save menu opens below its track, inside the list */
+.trackList .track {
+  flex-wrap: wrap;
+}
+
+.saveToggle .icon {
+  transition: transform 0.2s;
+}
+
+.saveToggle[aria-expanded='true'] .icon {
+  transform: rotate(45deg);
+}
+
+.saveMenu,
+.listActions,
+.nameForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.saveMenu {
+  flex-basis: 100%;
+  padding: 0.4rem 0.45rem 0.75rem;
+  scroll-margin: 5rem 0 1rem;
+}
+
+.saveMenu .notice {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+.listActions {
+  margin-bottom: 0.75rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  background-color: #262626;
+  border-radius: 50px;
+  font-size: 0.85rem;
+  padding: 0.45rem 0.9rem;
+}
+
+.pill:hover {
+  background-color: #383838;
+}
+
+.pill[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--cyan);
+}
+
+.pill .icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.pillName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nameForm {
+  margin: 0.5rem 0;
+}
+
+.nameForm input {
+  background-color: var(--surface);
+  border: 1px solid #383838;
+  border-radius: 50px;
+  min-width: 0;
+  width: 14rem;
+  padding: 0.45rem 0.9rem;
+}
+
+.backLink {
+  color: var(--muted);
+  display: inline-block;
+  font-size: 0.85rem;
+  margin-top: 1rem;
+}
+
+.pageTitle {
+  margin-top: 1.75rem;
+  overflow-wrap: anywhere;
+}
+
+.backLink + .pageTitle {
+  margin-top: 0.5rem;
+}
+
+/* The rows of the editor have no image, so they need their own space */
+.track > .trackInfo {
+  flex: 1;
+  padding: 0.6rem 0.45rem;
+}
+
+/* The outline of a heart, which fills when the song is a favorite */
+.favorite {
+  flex: none;
+  margin-left: auto;
+}
+
+.favorite[aria-pressed='false'] .icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.favorite[aria-pressed='true'],
+.favorite[aria-pressed='true']:hover:not(:disabled) {
+  color: var(--red);
 }
 
 /* Player */
@@ -354,6 +535,10 @@ input[type='range'] {
     padding-bottom: 0;
   }
 
+  .hasPlayer .saveMenu {
+    scroll-margin-bottom: 1rem;
+  }
+
   .nowPlaying {
     position: sticky;
     inset: 0 auto auto;
@@ -399,7 +584,7 @@ input[type='range'] {
     padding: 0.9rem 2rem;
   }
 
-  .header a {
+  .header .logoLink {
     width: 9rem;
   }
 
@@ -411,7 +596,8 @@ input[type='range'] {
     padding: 0 2rem;
   }
 
-  .trackPlay img {
+  .trackPlay img,
+  .emptyCover {
     width: 7.5rem;
   }
 }
