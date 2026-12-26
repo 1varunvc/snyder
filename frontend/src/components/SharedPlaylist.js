@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { fetchTracks } from '../api/searchApi';
 import { useLibrary } from '../context/LibraryContext';
 import { useToast } from '../context/ToastContext';
+import { emptyLibrary } from '../library/libraryReducer';
+import { tracksOf } from '../library/libraryStorage';
 import { countSongs } from './Library';
 import PlayButtons from './PlayButtons';
 import TrackList from './TrackList';
@@ -27,11 +29,15 @@ export default function SharedPlaylist({
 
   useEffect(() => {
     let isCurrent = true;
+    const asked = ids ? ids.split(',') : [];
+    const withoutNames = tracksOf(emptyLibrary, asked, true);
     setState({ status: 'loading', tracks: [] });
 
-    fetchTracks(ids ? ids.split(',') : [])
+    fetchTracks(asked)
       .then((found) => isCurrent && setState({ status: 'done', tracks: found }))
-      .catch(() => isCurrent && setState({ status: 'failed', tracks: [] }));
+      .catch(
+        () => isCurrent && setState({ status: 'failed', tracks: withoutNames })
+      );
 
     return () => {
       isCurrent = false;
@@ -47,7 +53,7 @@ export default function SharedPlaylist({
 
   const notices = {
     loading: 'Loading the playlist',
-    failed: 'The playlist could not be loaded. Try the link again later.',
+    failed: 'The names of the songs could not be loaded. They still play.',
     done: tracks.length
       ? `A shared playlist with ${countSongs(tracks.length)}`
       : 'None of the songs in this link can be found.',

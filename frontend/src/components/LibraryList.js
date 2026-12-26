@@ -52,8 +52,8 @@ export default function LibraryList({ list, headingRef, onNavigate }) {
     );
   }
 
-  const tracks = tracksOf(library, videoIds);
-  const missing = videoIds.length - tracks.length;
+  const tracks = tracksOf(library, videoIds, hasFailed);
+  const missing = videoIds.filter((id) => !library.details[id]).length;
 
   const copyLink = async () => {
     const link = buildPlaylistLink(name, videoIds);
@@ -134,12 +134,15 @@ export default function LibraryList({ list, headingRef, onNavigate }) {
         </>
       )}
       {missing > 0 && hasFailed && (
-        <p className="notice" role="alert">
-          {countSongs(missing)} could not be loaded.{' '}
+        <div className="listActions" role="alert">
+          <span className="notice">
+            The names of {countSongs(missing)} could not be loaded. They still
+            play.
+          </span>
           <button type="button" className="pill" onClick={retry}>
             Try again
           </button>
-        </p>
+        </div>
       )}
 
       {isEditing ? (

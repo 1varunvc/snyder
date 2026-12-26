@@ -17,18 +17,17 @@ const ageOf = ({ fetchedAt }) => Date.now() - fetchedAt;
  */
 export function loadLibrary() {
   try {
-    const library = {
+    const saved = {
       ...emptyLibrary,
       ...JSON.parse(window.localStorage.getItem(KEY)),
     };
-    return {
-      ...library,
-      details: Object.fromEntries(
-        Object.entries(library.details).filter(
-          ([, details]) => ageOf(details) < KEEP_FOR
-        )
-      ),
-    };
+    const known = Object.entries(saved.details);
+    const recent = known.filter(([, details]) => ageOf(details) < KEEP_FOR);
+    const library = { ...saved, details: Object.fromEntries(recent) };
+
+    // What is too old has to leave the storage as well
+    if (recent.length < known.length) saveLibrary(library);
+    return library;
   } catch {
     return emptyLibrary;
   }
@@ -68,16 +67,22 @@ export function findStaleIds({ favorites, recent, playlists, details }) {
  * Build the tracks of a list for the queue and the page.
  * @param {object} library - The library.
  * @param {string[]} videoIds - The IDs of the list.
- * @returns {object[]} The tracks whose details are known.
+ * @param {boolean} hasFailed - Whether the details could not be loaded. The ID is enough to play a video, so songs
+ * without details are included then, with a number for a name.
+ * @returns {object[]} The tracks.
  */
-export function tracksOf({ details }, videoIds) {
+export function tracksOf({ details }, videoIds, hasFailed = false) {
   return videoIds
-    .filter((videoId) => details[videoId])
-    .map((videoId) => ({
+    .map((videoId, i) => ({
       videoId,
-      ...details[videoId],
+      ...(details[videoId] || {
+        title: `Song ${i + 1}`,
+        channelTitle: 'Name not available',
+        isUnnamed: true,
+      }),
       thumbnails: {
         medium: { url: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` },
       },
-    }));
+    }))
+    .filter(({ isUnnamed }) => !isUnnamed || hasFailed);
 }

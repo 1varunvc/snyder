@@ -33,10 +33,15 @@ export async function searchMusic(query) {
  * @returns {Promise<object[]>} The tracks. Videos that no longer exist are missing.
  */
 export async function fetchTracks(videoIds) {
-  const tracks = [];
+  const tracks = new Map();
   for (let i = 0; i < videoIds.length; i += 50) {
     const ids = videoIds.slice(i, i + 50).join(',');
-    tracks.push(...(await getJson(`/api/tracks?ids=${ids}`)).tracks);
+    const answer = await getJson(`/api/tracks?ids=${ids}`);
+    withDate(answer.tracks).forEach((track) =>
+      tracks.set(track.videoId, track)
+    );
   }
-  return withDate(tracks);
+
+  // YouTube does not promise to keep the order
+  return videoIds.flatMap((id) => tracks.get(id) || []);
 }

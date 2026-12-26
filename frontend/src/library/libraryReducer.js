@@ -41,12 +41,19 @@ function withIds(library, list, change) {
 
 const withoutId = (videoId) => (ids) => ids.filter((id) => id !== videoId);
 
-// Remember the details of tracks. A track from the queue can be older than what is already known.
+// Remember the details of tracks. A track from the queue can be older than what is already known, or have no name.
 function withDetails(library, tracks) {
   const details = { ...library.details };
   tracks.forEach(
-    ({ videoId, title, channelTitle, videoYear, fetchedAt = Date.now() }) => {
-      if (details[videoId]?.fetchedAt >= fetchedAt) return;
+    ({
+      videoId,
+      title,
+      channelTitle,
+      videoYear,
+      isUnnamed,
+      fetchedAt = Date.now(),
+    }) => {
+      if (isUnnamed || details[videoId]?.fetchedAt >= fetchedAt) return;
       details[videoId] = { title, channelTitle, videoYear, fetchedAt };
     }
   );

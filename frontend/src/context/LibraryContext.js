@@ -42,6 +42,7 @@ export function LibraryProvider({ children }) {
   // Another tab can change the lists. A phone may not report that to a sleeping tab, so waking up counts as well.
   useEffect(() => {
     const reload = () => {
+      if (!document.hidden) setHasFailed(false); // Try again after a time without a connection
       if (!latest.current.isSaved) return;
       update({ library: loadLibrary(), isSaved: true });
     };
@@ -61,7 +62,11 @@ export function LibraryProvider({ children }) {
     const asked = nextIds.split(',');
 
     fetchTracks(asked)
-      .then((tracks) => isCurrent && change({ type: 'refresh', asked, tracks }))
+      .then((tracks) => {
+        // So many videos are rarely deleted together. An incomplete answer must not empty the lists.
+        if (!tracks.length && asked.length > 5) throw new Error('No videos');
+        if (isCurrent) change({ type: 'refresh', asked, tracks });
+      })
       .catch(() => isCurrent && setHasFailed(true));
 
     return () => {
