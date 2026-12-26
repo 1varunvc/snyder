@@ -1,5 +1,8 @@
 // search/searchController.js
 const searchService = require('./searchService');
+const youtubeAPI = require('../youtube/youtubeAPI');
+const youtubeDataProcessor = require('../youtube/youtubeDataProcessor');
+const config = require('../config/config');
 const logger = require('../utils/logger');
 const AppError = require('../utils/errorHandling/AppError');
 const { ERRORS } = require('../utils/errorHandling/errors');
@@ -44,5 +47,36 @@ exports.search = async (req, res, next) => {
     }
     // For unexpected errors, wrap them in AppError with a generic unknown error code
     next(new AppError(ERRORS.UNKNOWN));
+  }
+};
+
+/**
+ * Controller to return the current details of videos that a visitor has saved.
+ * YouTube accepts up to 50 videos at once, and this does not count as a search.
+ */
+exports.getTracks = async (req, res, next) => {
+  const videoIds =
+    typeof req.query.ids === 'string' ? req.query.ids.split(',') : [];
+
+  if (
+    !videoIds.length ||
+    videoIds.length > 50 ||
+    !videoIds.every((id) => /^[\w-]{11}$/.test(id))
+  ) {
+    return next(new AppError(ERRORS.YOUTUBE_INVALID_VIDEOIDS));
+  }
+  if (!config.youtube.enableYouTubeIntegration) {
+    return next(new AppError(ERRORS.YOUTUBE_DISABLED));
+  }
+
+  try {
+    const apiResults = await youtubeAPI.getVideos(videoIds);
+    res.set('Cache-Control', 'no-store');
+    res
+      .status(200)
+      .json({ tracks: youtubeDataProcessor.processVideos(apiResults) });
+  } catch (error) {
+    logger.error(`Error in searchController.getTracks: ${error}`);
+    next(error);
   }
 };

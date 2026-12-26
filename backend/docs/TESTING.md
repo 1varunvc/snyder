@@ -18,6 +18,7 @@ Restart the server after changing an environment file.
 |---|---|---|
 | `/` | Shows that the backend is running | None |
 | `/api/search?q=your_query` | Searches every service that is switched on | None |
+| `/api/tracks?ids=7wtfhZwyrcc,fKopy74weus` | Returns the current details of 1 to 50 videos, without using a search | `ENABLE_YOUTUBE_INTEGRATION=true` |
 | `/api/youtube/search?q=your_query` | Searches YouTube only | Development, and `ENABLE_YOUTUBE_INTEGRATION=true` |
 | `/api/youtube/details/:videoId` | Returns the title, duration, and statistics of a video | Development, and `ENABLE_YOUTUBE_INTEGRATION=true` |
 | `/api/spotify/search?q=your_query` | Searches Spotify only | Development, and `ENABLE_SPOTIFY_INTEGRATION=true` |
@@ -63,7 +64,7 @@ The real response has the addresses of the images in `thumbnails`.
 
 | Situation | Status |
 |---|---|
-| The query is missing or empty | 400 |
+| The query is missing or empty, or the video IDs are not valid | 400 |
 | YouTube is switched off | 403 |
 | The address does not exist | 404 |
 | One visitor sends too many requests | 429 |

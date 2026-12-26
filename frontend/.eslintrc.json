@@ -36,7 +36,8 @@
     {
       "files": [
         "src/**/*.test.js",
-        "src/setupTests.js"
+        "src/setupTests.js",
+        "src/testHelpers.js"
       ],
       "env": {
         "jest": true,
