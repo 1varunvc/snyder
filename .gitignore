@@ -183,8 +183,7 @@ Desktop.ini
 tmp/
 temp/
 
-# Lock files
-package-lock.json
+# Lock files of other package managers
 yarn.lock
 pnpm-lock.yaml
 
@@ -206,3 +205,6 @@ backend/node_modules/
 
 # Jest coverage
 coverage/
+
+# Netlify
+.netlify/

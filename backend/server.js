@@ -9,8 +9,7 @@ const { testRoutes } = require('./test');
 const { globalLimiter, errorHandler, logger } = require('./utils');
 const redisClient = require('./utils/redisClient'); // Import the Redis client
 const AppError = require('./utils/errorHandling/AppError'); // Import AppError
-// noinspection JSUnusedLocalSymbols
-const { ERROR_DEFINITIONS, ERRORS } = require('./utils/errorHandling/errors');
+const { ERRORS } = require('./utils/errorHandling/errors');
 
 const app = express();
 

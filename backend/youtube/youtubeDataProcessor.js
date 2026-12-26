@@ -45,18 +45,6 @@ function normalizeChannelTitle(channelTitle) {
 
 const normalizedProductionHouses = productionHouses.map(normalizeChannelTitle);
 
-// noinspection JSUnusedLocalSymbols
-/**
- * Check if the channel is an Official Artist Channel (OAC).
- * @param {string} channelId - The channel ID.
- * @returns {boolean} True if the channel is an OAC, false otherwise.
- */
-function isOfficialArtistChannel(channelId) {
-  // Placeholder implementation
-  // You may need to call YouTube API or maintain a list of OAC channel IDs
-  return false; // Placeholder
-}
-
 /**
  * Classify a video item as 'Audio' or 'Video' based on specified criteria.
  * @param {object} item - The video item from YouTube API response.
@@ -96,19 +84,7 @@ function classifyVideo(item) {
     return 'Video';
   }
 
-  logger.silly("[Step 2] Title contains relevant keywords. Proceeding to Step 2b.");
-
-  // // Step 2b: Identify if the uploader is an Official Artist Channel
-  // const isOfficialArtist = isOfficialArtistChannel(channelId);
-  // logger.silly("[Step 2b] Checking if uploader is an Official Artist Channel:");
-  // logger.silly(`Is Official Artist Channel: ${isOfficialArtist}`);
-  //
-  // if (isOfficialArtist) {
-  //   logger.silly("[Step 2b] Uploader is an Official Artist Channel. Classifying as 'Audio'.");
-  //   return 'Audio';
-  // }
-  //
-  // logger.silly("[Step 2b] Uploader is not an Official Artist Channel. Proceeding to Step 2c.");
+  logger.silly("[Step 2] Title contains relevant keywords. Proceeding to Step 2c.");
 
   // Step 2c: Fallback strategies
   logger.silly("[Step 2c] Fallback strategy: Checking if title includes channel-specific variations.");
