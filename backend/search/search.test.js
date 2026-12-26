@@ -132,3 +132,21 @@ test('the monthly search uses one search, and a failure does not log the key', a
   assert.match(logged.at(-1), /The monthly search failed/);
   assert.strictEqual(logged.join('\n').includes('secret-key'), false);
 });
+
+test('the Netlify function answers a check of an old result with the full result', async () => {
+  const { default: handler } = await import('../netlify/functions/api.js');
+  mock.method(axios, 'get', async () => ({ data: { items: [] } }));
+  const ask = (headers) =>
+    handler(
+      new Request('https://snyder.test/api/search?q=song', {
+        headers: { 'x-nf-client-connection-ip': '192.0.2.1', ...headers },
+      }),
+      {}
+    );
+
+  const first = await ask({});
+  const second = await ask({ 'if-none-match': first.headers.get('etag') });
+
+  assert.strictEqual(second.status, 200);
+  assert.ok((await second.json()).youtube);
+});
