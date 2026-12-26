@@ -18,24 +18,27 @@ function loadYouTubeApi() {
   return apiPromise;
 }
 
-const ENDED = 0;
-const PLAYING = 1;
+// The states of the YouTube player that matter here. The others are steps on the way to these.
+const STATUS = { 0: 'ended', 1: 'playing', 2: 'paused' };
 
 /**
  * Play a track in a YouTube player and follow its progress.
  * @param {object} track - The track to play. A new `key` starts a new track.
- * @param {object} handlers - `onEnd` runs when the track ends, and `onError` when it cannot be played.
  * @returns {object} `mountRef` for the element that holds the player, the state of the player, and its controls.
  */
-export default function useYouTubePlayer(track, handlers) {
+export default function useYouTubePlayer(track) {
   const mountRef = useRef(null);
   const [player, setPlayer] = useState(null);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [playback, setPlayback] = useState({ key: null, status: null });
   const [time, setTime] = useState({ current: 0, duration: 0 });
 
-  // The player is created once, so it reads the latest track and handlers from here
-  const latest = useRef();
-  latest.current = { track, ...handlers };
+  // The status belongs to one track, so a new track does not start with the status of the last one
+  const status = playback.key === track.key ? playback.status : 'loading';
+  const isPlaying = status === 'playing';
+
+  // The player is created once, so it reads the latest track from here
+  const latestTrack = useRef();
+  latestTrack.current = track;
   const loadedKey = useRef(null);
 
   useEffect(() => {
@@ -49,9 +52,12 @@ export default function useYouTubePlayer(track, handlers) {
       const element = document.createElement('div');
       mountRef.current.appendChild(element);
 
-      loadedKey.current = latest.current.track.key;
+      const report = (newStatus) =>
+        setPlayback({ key: loadedKey.current, status: newStatus });
+
+      loadedKey.current = latestTrack.current.key;
       created = new YT.Player(element, {
-        videoId: latest.current.track.videoId,
+        videoId: latestTrack.current.videoId,
         playerVars: {
           autoplay: 1,
           playsinline: 1,
@@ -60,11 +66,9 @@ export default function useYouTubePlayer(track, handlers) {
         },
         events: {
           onReady: () => !isRemoved && setPlayer(created),
-          onStateChange: ({ data }) => {
-            setIsPlaying(data === PLAYING);
-            if (data === ENDED) latest.current.onEnd();
-          },
-          onError: () => latest.current.onError(),
+          onStateChange: ({ data }) => STATUS[data] && report(STATUS[data]),
+          // Some owners do not allow their videos on other sites
+          onError: () => report('failed'),
         },
       });
     });
@@ -101,6 +105,7 @@ export default function useYouTubePlayer(track, handlers) {
   return {
     mountRef,
     isReady: Boolean(player),
+    status,
     isPlaying,
     time,
     togglePlay: () => (isPlaying ? player.pauseVideo() : player.playVideo()),

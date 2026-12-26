@@ -1,5 +1,5 @@
 // components/NowPlaying.js
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueue } from '../context/QueueContext';
 import useYouTubePlayer from '../player/useYouTubePlayer';
 import Icon from './Icon';
@@ -12,25 +12,29 @@ const formatTime = (seconds) =>
  * YouTube requires the video to stay visible, so nothing covers or hides it.
  */
 export default function NowPlaying() {
-  const { tracks, index, dispatch } = useQueue();
+  const { tracks, index, skippedTitle, dispatch } = useQueue();
   const [isQueueOpen, setIsQueueOpen] = useState(false);
-  const [wasSkipped, setWasSkipped] = useState(false);
+  const queueHeadingRef = useRef(null);
 
   const track = tracks[index];
   const upNext = tracks.slice(index + 1);
   const goTo = (position) => dispatch({ type: 'goTo', index: position });
 
-  const player = useYouTubePlayer(track, {
-    onEnd: () => {
-      setWasSkipped(false);
-      goTo(index + 1);
-    },
-    // Some owners do not allow their videos on other sites
-    onError: () => {
-      setWasSkipped(true);
-      goTo(index + 1);
-    },
-  });
+  const player = useYouTubePlayer(track);
+
+  // Move on when a track is over. After the last one, this waits until a track is added.
+  const hasNext = upNext.length > 0;
+  useEffect(() => {
+    if (!hasNext) return;
+    if (player.status === 'ended') dispatch({ type: 'goTo', index: index + 1 });
+    if (player.status === 'failed') dispatch({ type: 'skip' });
+  }, [player.status, hasNext, index, dispatch]);
+
+  // The button that was pressed disappears with its track, so the focus moves to the heading above it
+  const remove = (key) => {
+    dispatch({ type: 'remove', key });
+    queueHeadingRef.current.focus();
+  };
 
   useEffect(() => {
     document.title = `${track.title} | Snyder`;
@@ -106,15 +110,16 @@ export default function NowPlaying() {
           </button>
         </div>
 
-        {wasSkipped && (
-          <p className="notice" role="status">
-            The last video could not be played here.
-          </p>
-        )}
+        <p className="notice skipped" role="status">
+          {skippedTitle &&
+            `"${skippedTitle}" cannot be played on other sites, so it was skipped.`}
+        </p>
       </div>
 
       <section className={isQueueOpen ? 'queue isOpen' : 'queue'}>
-        <h2>Up Next</h2>
+        <h2 ref={queueHeadingRef} tabIndex={-1}>
+          Up Next
+        </h2>
         {upNext.length ? (
           <ol>
             {upNext.map((next, i) => (
@@ -134,7 +139,7 @@ export default function NowPlaying() {
                   className="iconButton"
                   aria-label={`Remove ${next.title} from the queue`}
                   title="Remove from the queue"
-                  onClick={() => dispatch({ type: 'remove', key: next.key })}
+                  onClick={() => remove(next.key)}
                 >
                   <Icon name="remove" />
                 </button>
