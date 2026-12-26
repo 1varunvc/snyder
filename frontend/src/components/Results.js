@@ -3,27 +3,37 @@ import { useEffect, useState } from 'react';
 import { searchMusic } from '../api/searchApi';
 import handPicked from '../data/handPicked';
 import TrackList from './TrackList';
+import TrackSkeletons from './TrackSkeletons';
 import YouTubeLogo from './YouTubeLogo';
 
 /**
- * The results of a query. A new `attempt` searches again, even for the same query.
+ * The results of a query. A new `attempt` searches again if the last one failed.
+ * @param {Map} answers - The results of this visit. Going back to a search shows them at once.
  */
-export default function Results({ query, attempt }) {
-  const [search, setSearch] = useState({ status: 'loading' });
+export default function Results({ query, attempt, answers }) {
+  const [search, setSearch] = useState(() => {
+    const answer = answers.get(query);
+    return answer ? { status: 'done', ...answer } : { status: 'loading' };
+  });
 
   useEffect(() => {
+    if (answers.has(query)) return undefined;
+
     // A slow answer to an earlier query must not replace the current one
     let isCurrent = true;
     setSearch({ status: 'loading' });
 
     searchMusic(query)
-      .then((results) => isCurrent && setSearch({ status: 'done', ...results }))
+      .then((results) => {
+        answers.set(query, results);
+        if (isCurrent) setSearch({ status: 'done', ...results });
+      })
       .catch(() => isCurrent && setSearch({ status: 'failed' }));
 
     return () => {
       isCurrent = false;
     };
-  }, [query, attempt]);
+  }, [query, attempt, answers]);
 
   const { status, songs = [], videos = [] } = search;
   const count = songs.length + videos.length;
@@ -45,9 +55,13 @@ export default function Results({ query, attempt }) {
   return (
     <>
       {/* This element stays on the page, so a screen reader announces each change. The lists already show the count. */}
-      <p className={count ? 'visuallyHidden' : 'notice'} role="status">
+      <p
+        className={count || status === 'loading' ? 'visuallyHidden' : 'notice'}
+        role="status"
+      >
         {notices[status]}
       </p>
+      {status === 'loading' && <TrackSkeletons />}
       {sections.length > 0 && <YouTubeLogo />}
       {sections.map(({ heading, tracks }) => (
         <section key={heading}>

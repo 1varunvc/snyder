@@ -8,6 +8,12 @@ async function getJson(address) {
   return response.json();
 }
 
+// The library needs to know how old the details of a track are
+const withDate = (tracks) => {
+  const fetchedAt = Date.now();
+  return tracks.map((track) => ({ ...track, fetchedAt }));
+};
+
 /**
  * Search for music through the backend.
  * @param {string} query - The search query.
@@ -18,7 +24,7 @@ export async function searchMusic(query) {
     `/api/search?q=${encodeURIComponent(query)}`
   );
   const { audios, videos } = youtube.tracks;
-  return { songs: audios, videos };
+  return { songs: withDate(audios), videos: withDate(videos) };
 }
 
 /**
@@ -32,5 +38,5 @@ export async function fetchTracks(videoIds) {
     const ids = videoIds.slice(i, i + 50).join(',');
     tracks.push(...(await getJson(`/api/tracks?ids=${ids}`)).tracks);
   }
-  return tracks;
+  return withDate(tracks);
 }

@@ -13,6 +13,7 @@ import SearchBar from './components/SearchBar';
 import SharedPlaylist from './components/SharedPlaylist';
 import { LibraryProvider } from './context/LibraryContext';
 import { QueueProvider, useQueue } from './context/QueueContext';
+import { ToastProvider } from './context/ToastContext';
 import { readPlaylistLink } from './library/playlistLink';
 import './App.css';
 
@@ -29,6 +30,7 @@ const readPage = () => {
 function Page() {
   const [page, setPage] = useState(readPage);
   const [attempt, setAttempt] = useState(0);
+  const [answers] = useState(() => new Map());
   const headingRef = useRef(null);
   const { tracks } = useQueue();
 
@@ -72,7 +74,12 @@ function Page() {
         <h1 className="visuallyHidden" ref={headingRef} tabIndex={-1}>
           Results for {query}
         </h1>
-        <Results query={query} attempt={attempt} />
+        <Results
+          key={query}
+          query={query}
+          attempt={attempt}
+          answers={answers}
+        />
       </>
     );
   }
@@ -84,7 +91,7 @@ function Page() {
           <>
             <header className="header">
               <PageLink to="/" onNavigate={goTo} className="logoLink">
-                <Logo />
+                <Logo isCompact />
               </PageLink>
               <SearchBar query={query} onSearch={search} />
               <PageLink
@@ -97,7 +104,10 @@ function Page() {
                 <Icon name="library" />
               </PageLink>
             </header>
-            <main className="results">{content}</main>
+            {/* A new key lets every page ease in */}
+            <main className="results" key={shared?.name || list || query}>
+              {content}
+            </main>
           </>
         ) : (
           <main className="home">
@@ -128,7 +138,9 @@ export default function App() {
   return (
     <LibraryProvider>
       <QueueProvider>
-        <Page />
+        <ToastProvider>
+          <Page />
+        </ToastProvider>
       </QueueProvider>
     </LibraryProvider>
   );
