@@ -17,4 +17,7 @@ router.use((req, res, next) => {
 // Define the /search endpoint
 router.get('/search', searchController.search);
 
+// Define the /tracks endpoint
+router.get('/tracks', searchController.getTracks);
+
 module.exports = router;

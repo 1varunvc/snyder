@@ -127,6 +127,24 @@ function classifyVideo(item) {
   return 'Video';
 }
 
+/**
+ * Build a track in the shape that the frontend uses.
+ * @param {string} videoId - The ID of the video.
+ * @param {object} snippet - The snippet of the video, with readable text.
+ * @returns {object} The track.
+ */
+function buildTrack(videoId, snippet) {
+  return {
+    videoId,
+    title: snippet.title || 'Unknown Title',
+    videoYear: snippet.publishedAt
+      ? new Date(snippet.publishedAt).getFullYear()
+      : 'Unknown Year',
+    thumbnails: snippet.thumbnails,
+    channelTitle: snippet.channelTitle || 'Unknown Channel',
+  };
+}
+
 exports.processSearchResults = (apiResults) => {
   const items = apiResults.items || [];
 
@@ -150,13 +168,7 @@ exports.processSearchResults = (apiResults) => {
     const classification = classifyVideo({ ...item, snippet });
 
     const processedItem = {
-      videoId: item.id.videoId,
-      title: snippet.title || 'Unknown Title',
-      videoYear: snippet.publishedAt
-        ? new Date(snippet.publishedAt).getFullYear()
-        : 'Unknown Year',
-      thumbnails: snippet.thumbnails,
-      channelTitle: snippet.channelTitle || 'Unknown Channel',
+      ...buildTrack(item.id.videoId, snippet),
       description: snippet.description || 'No Description Available',
     };
 
@@ -189,6 +201,10 @@ exports.processSearchResults = (apiResults) => {
     // }
   };
 };
+
+// Unlike search results, these arrive with readable text. YouTube leaves out videos that no longer exist.
+exports.processVideos = (apiResults) =>
+  (apiResults.items || []).map((item) => buildTrack(item.id, item.snippet));
 
 exports.processVideoDetails = (apiResults) => {
   // Extract required data from video details

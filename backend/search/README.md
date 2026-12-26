@@ -10,6 +10,7 @@ This directory contains the logic for handling search queries in the application
 ## Key Features
 - **Unified Search**: Integrates search results from both YouTube and Spotify in one endpoint.
 - **Search Endpoint**: Provides a RESTful API at `/api/search?q=your_query` to fetch results for a given query.
+- **Tracks Endpoint**: Returns the current details of saved videos at `/api/tracks?ids=id_1,id_2`, so that the frontend can refresh its lists.
 - **Result Aggregation**: Combines results from multiple data sources (YouTube and Spotify) and returns them as a unified JSON response.
 
 ## Example Usage:

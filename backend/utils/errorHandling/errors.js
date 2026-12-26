@@ -34,6 +34,10 @@ const ERROR_DEFINITIONS = {
     message: 'videoId parameter is required.',
     httpStatus: 400,
   },
+  ERR_YOUTUBE_INVALID_VIDEOIDS: {
+    message: 'ids must hold 1 to 50 video IDs, separated by commas.',
+    httpStatus: 400,
+  },
   ERR_YOUTUBE_LIMIT_REACHED: {
     message: 'YouTube search has reached its daily limit.',
     httpStatus: 503,
@@ -102,6 +106,7 @@ const ERRORS = {
   YOUTUBE_DISABLED: 'ERR_YOUTUBE_DISABLED',
   YOUTUBE_MISSING_QUERY: 'ERR_YOUTUBE_MISSING_QUERY',
   YOUTUBE_MISSING_VIDEOID: 'ERR_YOUTUBE_MISSING_VIDEOID',
+  YOUTUBE_INVALID_VIDEOIDS: 'ERR_YOUTUBE_INVALID_VIDEOIDS',
   YOUTUBE_LIMIT_REACHED: 'ERR_YOUTUBE_LIMIT_REACHED',
   YOUTUBE_FETCH_FAILED: 'ERR_YOUTUBE_FETCH',
 

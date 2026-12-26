@@ -70,6 +70,10 @@ if (config.youtube.enableYouTubeIntegration) {
     }
   };
 
+  // The answer is not cached, since the visitor's browser asks for it to replace details that are too old to keep
+  exports.getVideos = (videoIds) =>
+    fetchYouTubeData('videos', { id: videoIds.join(','), part: 'snippet' });
+
   exports.getVideoDetails = async (videoId) => {
     const cacheKey = `youtube:videoDetails:${videoId}`;
     try {
@@ -131,6 +135,11 @@ if (config.youtube.enableYouTubeIntegration) {
   // Export functions that return a rejected Promise
   exports.searchVideos = () => {
     logger.warn('YouTube integration is disabled. Cannot perform search.');
+    return Promise.reject(new Error('YouTube integration is disabled.'));
+  };
+
+  exports.getVideos = () => {
+    logger.warn('YouTube integration is disabled. Cannot fetch videos.');
     return Promise.reject(new Error('YouTube integration is disabled.'));
   };
 

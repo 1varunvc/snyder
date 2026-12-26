@@ -111,6 +111,62 @@ test('a query that is a list or an object is refused without a search', async ()
   assert.strictEqual(search.mock.callCount(), 0);
 });
 
+test('saved videos get their current details, and missing ones are left out', async () => {
+  const get = mock.method(axios, 'get', async () => ({
+    data: {
+      items: [
+        {
+          id: '7wtfhZwyrcc',
+          snippet: {
+            title: 'Rock & Roll',
+            channelTitle: 'Artist',
+            publishedAt: '2017-03-07',
+            thumbnails: {},
+          },
+        },
+      ],
+    },
+  }));
+
+  const response = await request('/api/tracks?ids=7wtfhZwyrcc,fKopy74weus');
+
+  assert.strictEqual(response.status, 200);
+  assert.strictEqual(response.headers.get('cache-control'), 'no-store');
+  assert.deepStrictEqual((await response.json()).tracks, [
+    {
+      videoId: '7wtfhZwyrcc',
+      title: 'Rock & Roll',
+      videoYear: 2017,
+      thumbnails: {},
+      channelTitle: 'Artist',
+    },
+  ]);
+  assert.match(get.mock.calls[0].arguments[0], /\/videos$/);
+  assert.strictEqual(
+    get.mock.calls[0].arguments[1].params.id,
+    '7wtfhZwyrcc,fKopy74weus'
+  );
+});
+
+test('video IDs that are missing, malformed, or too many are refused', async () => {
+  const get = mock.method(axios, 'get', async () => ({ data: {} }));
+  const tooMany = Array(51).fill('7wtfhZwyrcc').join(',');
+
+  for (const query of [
+    '',
+    '?ids=',
+    '?ids=short',
+    '?ids[]=7wtfhZwyrcc',
+    '?ids=7wtfhZwyrcc,',
+    `?ids=${tooMany}`,
+  ]) {
+    const response = await request(`/api/tracks${query}`);
+
+    assert.strictEqual(response.status, 400);
+  }
+  assert.strictEqual(get.mock.callCount(), 0);
+});
+
 test('the monthly search uses one search, and a failure does not log the key', async () => {
   const { default: monthlySearch } =
     await import('../netlify/functions/monthly-search.js');
