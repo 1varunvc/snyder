@@ -2,16 +2,18 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useLibrary } from '../context/LibraryContext';
+import { useToast } from '../context/ToastContext';
+import { idsOf } from '../library/libraryReducer';
 import Icon from './Icon';
 
 /**
  * A list of tracks that can be put in order and removed.
  */
-export default function TrackEditor({ list, tracks, isSortable }) {
-  const { change } = useLibrary();
+export default function TrackEditor({ list, tracks, isSortable, headingRef }) {
+  const { library, change } = useLibrary();
+  const showToast = useToast();
   const [message, setMessage] = useState('');
   const listRef = useRef(null);
-  const messageRef = useRef(null);
 
   // The buttons move with their track, so the focus has to follow them
   const move = (i, step) => {
@@ -28,20 +30,23 @@ export default function TrackEditor({ list, tracks, isSortable }) {
     (pressed.disabled ? other : pressed).focus();
   };
 
-  const remove = ({ videoId, title }) => {
-    change({ type: 'remove', list, videoId });
-    setMessage(`${title} was removed`);
-    messageRef.current.focus();
+  const remove = (track, i) => {
+    const position = idsOf(library, list).indexOf(track.videoId);
+    flushSync(() => change({ type: 'remove', list, videoId: track.videoId }));
+    showToast('Song removed', {
+      label: 'Undo',
+      run: () => change({ type: 'insert', list, track, position }),
+    });
+
+    // The next song moves up, so its button is in the same place
+    const rows = listRef.current.children;
+    const next = rows[Math.min(i, rows.length - 1)];
+    (next ? next.lastElementChild : headingRef.current).focus();
   };
 
   return (
     <>
-      <p
-        className="visuallyHidden"
-        role="status"
-        ref={messageRef}
-        tabIndex={-1}
-      >
+      <p className="visuallyHidden" role="status">
         {message}
       </p>
       <ol className="trackList" ref={listRef}>
@@ -80,7 +85,7 @@ export default function TrackEditor({ list, tracks, isSortable }) {
               className="iconButton"
               aria-label={`Remove ${track.title}`}
               title="Remove"
-              onClick={() => remove(track)}
+              onClick={() => remove(track, i)}
             >
               <Icon name="remove" />
             </button>

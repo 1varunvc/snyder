@@ -1,5 +1,6 @@
 // components/Library.js
 import { useLibrary } from '../context/LibraryContext';
+import { useToast } from '../context/ToastContext';
 import { tracksOf } from '../library/libraryStorage';
 import Icon from './Icon';
 import NameForm from './NameForm';
@@ -15,6 +16,7 @@ export const countSongs = (count) =>
  */
 export default function Library({ headingRef, onNavigate }) {
   const { library, change } = useLibrary();
+  const showToast = useToast();
 
   const lists = [
     { id: 'favorites', name: 'Favorites', videoIds: library.favorites },
@@ -25,13 +27,16 @@ export default function Library({ headingRef, onNavigate }) {
   const createPlaylist = (name) => {
     const id = Date.now().toString(36);
     change({ type: 'createPlaylist', id, name, tracks: [] });
+    showToast(`"${name}" was created`);
   };
 
   const deleteEverything = () => {
     const isSure = window.confirm(
       'Delete the favorites, the playlists, and the recently played songs from this browser? Nothing changes on YouTube.'
     );
-    if (isSure) change({ type: 'clear' });
+    if (!isSure) return;
+    change({ type: 'clear' });
+    showToast('Everything was deleted');
   };
 
   return (

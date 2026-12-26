@@ -2,8 +2,11 @@
 import { useEffect, useState } from 'react';
 import { fetchTracks } from '../api/searchApi';
 import { useLibrary } from '../context/LibraryContext';
+import { useToast } from '../context/ToastContext';
 import { countSongs } from './Library';
+import PlayButtons from './PlayButtons';
 import TrackList from './TrackList';
+import TrackSkeletons from './TrackSkeletons';
 import YouTubeLogo from './YouTubeLogo';
 
 /**
@@ -17,6 +20,7 @@ export default function SharedPlaylist({
   onNavigate,
 }) {
   const { change } = useLibrary();
+  const showToast = useToast();
   const [state, setState] = useState({ status: 'loading', tracks: [] });
   const { status, tracks } = state;
   const ids = videoIds.join(',');
@@ -37,6 +41,7 @@ export default function SharedPlaylist({
   const save = () => {
     const id = Date.now().toString(36);
     change({ type: 'createPlaylist', id, name, tracks });
+    showToast('Saved to the library');
     onNavigate(`/?library=${id}`);
   };
 
@@ -54,16 +59,20 @@ export default function SharedPlaylist({
       <h1 className="pageTitle" ref={headingRef} tabIndex={-1}>
         {name}
       </h1>
-      <div className="listActions">
-        <span className="notice" role="status">
-          {notices[status]}
-        </span>
-        {tracks.length > 0 && (
+      <p className="notice" role="status">
+        {notices[status]}
+      </p>
+      {status === 'loading' && (
+        <TrackSkeletons count={Math.min(videoIds.length, 6)} />
+      )}
+      {tracks.length > 0 && (
+        <div className="listActions">
+          <PlayButtons tracks={tracks} />
           <button type="button" className="pill" onClick={save}>
             Save to the library
           </button>
-        )}
-      </div>
+        </div>
+      )}
       <TrackList tracks={tracks} />
     </>
   );

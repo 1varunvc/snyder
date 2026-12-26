@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLibrary } from '../context/LibraryContext';
 import { useQueue } from '../context/QueueContext';
+import { useToast } from '../context/ToastContext';
 import Icon from './Icon';
 import NameForm from './NameForm';
 import StorageNotice from './StorageNotice';
@@ -10,7 +11,8 @@ import StorageNotice from './StorageNotice';
  * The places where a track can go. It opens inside the list, so it never covers the video.
  */
 export default function SaveMenu({ track, onClose }) {
-  const { dispatch } = useQueue();
+  const { tracks, dispatch } = useQueue();
+  const showToast = useToast();
   const { library, change } = useLibrary();
   const [isNaming, setIsNaming] = useState(false);
   const menuRef = useRef(null);
@@ -27,6 +29,8 @@ export default function SaveMenu({ track, onClose }) {
   ];
 
   const addToQueue = () => {
+    // The first song starts right away, which needs no message
+    if (tracks.length) showToast('Added to the queue');
     dispatch({ type: 'add', track });
     onClose();
   };
@@ -34,6 +38,7 @@ export default function SaveMenu({ track, onClose }) {
   const createPlaylist = (name) => {
     const id = Date.now().toString(36);
     change({ type: 'createPlaylist', id, name, tracks: [track] });
+    showToast(`"${name}" was created`);
     setIsNaming(false);
     namingRef.current.focus();
   };

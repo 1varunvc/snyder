@@ -116,6 +116,20 @@ function change(library, action) {
       };
     case 'remove':
       return withIds(library, action.list, withoutId(action.videoId));
+    // Put a removed track back where it was
+    case 'insert':
+      return withIds(
+        withDetails(library, [action.track]),
+        action.list,
+        (ids) =>
+          ids.includes(action.track.videoId)
+            ? ids
+            : [
+                ...ids.slice(0, action.position),
+                action.track.videoId,
+                ...ids.slice(action.position),
+              ]
+      );
     // Let two tracks of a list change places
     case 'swap': {
       const [one, other] = action.videoIds;

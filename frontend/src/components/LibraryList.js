@@ -1,15 +1,18 @@
 // components/LibraryList.js
 import { useState } from 'react';
 import { useLibrary } from '../context/LibraryContext';
+import { useToast } from '../context/ToastContext';
 import { idsOf } from '../library/libraryReducer';
 import { tracksOf } from '../library/libraryStorage';
 import { buildPlaylistLink } from '../library/playlistLink';
 import { countSongs } from './Library';
 import NameForm from './NameForm';
 import PageLink from './PageLink';
+import PlayButtons from './PlayButtons';
 import StorageNotice from './StorageNotice';
 import TrackEditor from './TrackEditor';
 import TrackList from './TrackList';
+import TrackSkeletons from './TrackSkeletons';
 import YouTubeLogo from './YouTubeLogo';
 
 const FIXED_NAMES = { favorites: 'Favorites', recent: 'Recently Played' };
@@ -21,7 +24,7 @@ const FIXED_NAMES = { favorites: 'Favorites', recent: 'Recently Played' };
 export default function LibraryList({ list, headingRef, onNavigate }) {
   const { library, change, hasFailed, retry } = useLibrary();
   const [isEditing, setIsEditing] = useState(false);
-  const [message, setMessage] = useState('');
+  const showToast = useToast();
 
   const videoIds = idsOf(library, list);
   const isPlaylist = !FIXED_NAMES[list];
@@ -56,7 +59,7 @@ export default function LibraryList({ list, headingRef, onNavigate }) {
     const link = buildPlaylistLink(name, videoIds);
     try {
       await navigator.clipboard.writeText(link);
-      setMessage('The link is copied. It opens this list in any browser.');
+      showToast('Link copied. It opens this list in any browser.');
     } catch {
       window.prompt('Copy this link. It opens this list in any browser.', link);
     }
@@ -67,6 +70,7 @@ export default function LibraryList({ list, headingRef, onNavigate }) {
       return;
     }
     change({ type: 'deletePlaylist', list });
+    showToast(`"${name}" was deleted`);
     onNavigate('/?library');
   };
 
@@ -78,8 +82,9 @@ export default function LibraryList({ list, headingRef, onNavigate }) {
         {name}
       </h1>
 
+      <p className="notice">{countSongs(videoIds.length)}</p>
       <div className="listActions">
-        <span className="notice">{countSongs(videoIds.length)}</span>
+        {tracks.length > 0 && <PlayButtons tracks={tracks} />}
         {videoIds.length > 0 && (
           <button type="button" className="pill" onClick={copyLink}>
             Copy link
@@ -89,16 +94,12 @@ export default function LibraryList({ list, headingRef, onNavigate }) {
           <button
             type="button"
             className="pill"
-            aria-pressed={isEditing}
             onClick={() => setIsEditing(!isEditing)}
           >
-            Edit
+            {isEditing ? 'Done' : 'Edit'}
           </button>
         )}
       </div>
-      <p className="notice" role="status">
-        {message}
-      </p>
       <StorageNotice />
 
       {isEditing && isPlaylist && (
@@ -125,9 +126,12 @@ export default function LibraryList({ list, headingRef, onNavigate }) {
         </p>
       )}
       {missing > 0 && !hasFailed && (
-        <p className="notice" role="status">
-          Loading {countSongs(missing)}
-        </p>
+        <>
+          <p className="visuallyHidden" role="status">
+            Loading {countSongs(missing)}
+          </p>
+          <TrackSkeletons count={Math.min(missing, 6)} />
+        </>
       )}
       {missing > 0 && hasFailed && (
         <p className="notice" role="alert">
@@ -143,6 +147,7 @@ export default function LibraryList({ list, headingRef, onNavigate }) {
           list={list}
           tracks={tracks}
           isSortable={list !== 'recent'}
+          headingRef={headingRef}
         />
       ) : (
         <TrackList tracks={tracks} />
