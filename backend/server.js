@@ -1,7 +1,5 @@
 // server.js
 const express = require('express');
-const session = require('express-session');
-const passport = require('passport');
 const config = require('./config/config');
 const { authRoutes } = require('./auth');
 const { spotifyRoutes } = require('./spotify');
@@ -13,8 +11,6 @@ const redisClient = require('./utils/redisClient'); // Import the Redis client
 const AppError = require('./utils/errorHandling/AppError'); // Import AppError
 // noinspection JSUnusedLocalSymbols
 const { ERROR_DEFINITIONS, ERRORS } = require('./utils/errorHandling/errors');
-
-require('./auth/authService'); // Initialize passport strategies
 
 const app = express();
 
@@ -30,30 +26,34 @@ logger.info('Starting the Express server');
 // Apply global rate limiter
 app.use(globalLimiter);
 
-// Configure Express session
-app.use(
-  session({
-    secret: config.sessionSecret,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      secure: config.nodeEnv === 'production', // Set to true in production
-      httpOnly: true, // Helps prevent XSS
-      maxAge: 24 * 60 * 60 * 1000, // 1 day
-    },
-  })
-);
-
-logger.debug('Express session configured');
-
-// Initialize Passport
-app.use(passport.initialize());
-app.use(passport.session());
-
-logger.debug('Passport initialized');
-
-// Use authentication routes if enabled
+// Use sessions and authentication routes if enabled. They need Spotify credentials and a session secret.
 if (config.enableAuthRoutes) {
+  const session = require('express-session');
+  const passport = require('passport');
+  require('./auth/authService'); // Initialize passport strategies
+
+  // Configure Express session
+  app.use(
+    session({
+      secret: config.sessionSecret,
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        secure: config.nodeEnv === 'production', // Set to true in production
+        httpOnly: true, // Helps prevent XSS
+        maxAge: 24 * 60 * 60 * 1000, // 1 day
+      },
+    })
+  );
+
+  logger.debug('Express session configured');
+
+  // Initialize Passport
+  app.use(passport.initialize());
+  app.use(passport.session());
+
+  logger.debug('Passport initialized');
+
   logger.info('Authentication routes are enabled');
   app.use('/auth', authRoutes);
 } else {
