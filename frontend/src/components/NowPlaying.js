@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLibrary } from '../context/LibraryContext';
 import { useQueue } from '../context/QueueContext';
 import useYouTubePlayer from '../player/useYouTubePlayer';
+import useShortcut from '../useShortcut';
 import Icon from './Icon';
 
 const formatTime = (seconds) =>
@@ -13,7 +14,7 @@ const formatTime = (seconds) =>
  * YouTube requires the video to stay visible, so nothing covers or hides it.
  */
 export default function NowPlaying() {
-  const { tracks, index, skippedTitle, dispatch } = useQueue();
+  const { tracks, index, skippedTitle, dispatch, setIsPlaying } = useQueue();
   const { library, change } = useLibrary();
   const [isQueueOpen, setIsQueueOpen] = useState(false);
   const queueHeadingRef = useRef(null);
@@ -37,6 +38,11 @@ export default function NowPlaying() {
   useEffect(() => {
     if (isStarted) change({ type: 'played', track });
   }, [isStarted, track, change]);
+
+  // The lists mark the current song and show whether it plays
+  useEffect(() => setIsPlaying(isStarted), [isStarted, setIsPlaying]);
+
+  useShortcut(' ', () => player.isReady && player.togglePlay());
 
   // The button that was pressed disappears with its track, so the focus moves to the heading above it
   const remove = (key) => {

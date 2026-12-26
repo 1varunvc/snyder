@@ -8,7 +8,7 @@ import SaveMenu from './SaveMenu';
  * A list of tracks. Choosing one plays it and queues the tracks below it.
  */
 export default function TrackList({ tracks }) {
-  const { tracks: queued, index, dispatch } = useQueue();
+  const { tracks: queued, index, dispatch, isPlaying } = useQueue();
   const [openId, setOpenId] = useState(null);
   const listRef = useRef(null);
   const playingId = queued[index]?.videoId;
@@ -23,22 +23,27 @@ export default function TrackList({ tracks }) {
     <ul className="trackList" ref={listRef}>
       {tracks.map((track, i) => {
         const isOpen = track.videoId === openId;
+        const isCurrent = track.videoId === playingId;
         return (
           <li
             key={track.videoId}
-            className={
-              track.videoId === playingId ? 'track isPlaying' : 'track'
-            }
+            className={isCurrent ? 'track isCurrent' : 'track'}
           >
             <button
               type="button"
               className="trackPlay"
+              aria-current={isCurrent || undefined}
               onClick={() => dispatch({ type: 'play', tracks, index: i })}
             >
               <img src={track.thumbnails.medium.url} alt="" loading="lazy" />
               <span className="trackInfo">
                 <span className="trackTitle">{track.title}</span>
                 <span className="trackDetails">
+                  {isCurrent && (
+                    <span
+                      className={isPlaying ? 'equalizer isMoving' : 'equalizer'}
+                    />
+                  )}
                   {track.channelTitle} &#8226; {track.videoYear}
                 </span>
               </span>
