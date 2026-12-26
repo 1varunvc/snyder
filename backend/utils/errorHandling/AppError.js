@@ -12,7 +12,8 @@ class AppError extends Error {
    * @param {string} errorCode - The unique error code.
    */
   constructor(errorCode = 'ERR_UNKNOWN') {
-    const errorDefinition = ERROR_DEFINITIONS[errorCode] || ERROR_DEFINITIONS['ERR_UNKNOWN'];
+    const errorDefinition =
+      ERROR_DEFINITIONS[errorCode] || ERROR_DEFINITIONS['ERR_UNKNOWN'];
     super(errorDefinition.message);
     this.statusCode = errorDefinition.httpStatus;
     this.status = `${this.statusCode}`.startsWith('4') ? 'fail' : 'error';

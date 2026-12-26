@@ -20,7 +20,10 @@ const logLevel = process.env.NODE_ENV === 'development' ? 'debug' : 'info';
 
 // Custom timestamp format for Indian local time (IST)
 const localTimestamp = winston.format.printf(({ level, message }) => {
-  const timestamp = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', timeZoneName: 'short' });
+  const timestamp = new Date().toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    timeZoneName: 'short',
+  });
   const paddedTimestamp = timestamp.padEnd(23);
 
   // Pad the log level for consistent indentation.

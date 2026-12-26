@@ -45,7 +45,9 @@ if (config.youtube.enableYouTubeIntegration) {
       // Check if data is in cache
       const cachedData = await cache.get(cacheKey);
       if (cachedData) {
-        logger.info(`Serving YouTube search results from cache for query: ${query}`);
+        logger.info(
+          `Serving YouTube search results from cache for query: ${query}`
+        );
         return cachedData;
       }
 
@@ -74,7 +76,9 @@ if (config.youtube.enableYouTubeIntegration) {
       // Check if data is in cache
       const cachedData = await cache.get(cacheKey);
       if (cachedData) {
-        logger.info(`Serving YouTube video details from cache for video ID: ${videoId}`);
+        logger.info(
+          `Serving YouTube video details from cache for video ID: ${videoId}`
+        );
         return cachedData;
       }
 
@@ -99,7 +103,9 @@ if (config.youtube.enableYouTubeIntegration) {
       // Check if data is in cache
       const cachedData = await cache.get(cacheKey);
       if (cachedData) {
-        logger.info(`Serving YouTube video statistics from cache for video ID: ${videoId}`);
+        logger.info(
+          `Serving YouTube video statistics from cache for video ID: ${videoId}`
+        );
         return cachedData;
       }
 
@@ -115,7 +121,9 @@ if (config.youtube.enableYouTubeIntegration) {
 
       return response.data;
     } catch (error) {
-      logger.error(`Error fetching data from Return YouTube Dislike API: ${error}`);
+      logger.error(
+        `Error fetching data from Return YouTube Dislike API: ${error}`
+      );
       throw error;
     }
   };
@@ -132,7 +140,9 @@ if (config.youtube.enableYouTubeIntegration) {
   };
 
   exports.getVideoStatistics = () => {
-    logger.warn('YouTube integration is disabled. Cannot fetch video statistics.');
+    logger.warn(
+      'YouTube integration is disabled. Cannot fetch video statistics.'
+    );
     return Promise.reject(new Error('YouTube integration is disabled.'));
   };
 }

@@ -22,7 +22,9 @@ exports.unifiedSearch = async (query) => {
     // Check if data is in cache
     const cachedData = await cache.get(cacheKey);
     if (cachedData) {
-      logger.info(`Serving unified search results from cache for query: ${query}`);
+      logger.info(
+        `Serving unified search results from cache for query: ${query}`
+      );
       return cachedData;
     }
 
@@ -67,7 +69,8 @@ exports.unifiedSearch = async (query) => {
         youtubeAPI
           .searchVideos(query)
           .then((apiResults) => {
-            const processedResults = youtubeDataProcessor.processSearchResults(apiResults);
+            const processedResults =
+              youtubeDataProcessor.processSearchResults(apiResults);
             results.youtube = processedResults.youtube;
           })
           .catch((error) => {

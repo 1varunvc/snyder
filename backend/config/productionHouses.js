@@ -35,7 +35,7 @@ const productionHouses = [
   'T-Series Classics',
   'T-Series Regional',
   'T-Series Islamic Music',
-  'T-Series StageWorks'
+  'T-Series StageWorks',
   // Add more known production house names here
 ];
 

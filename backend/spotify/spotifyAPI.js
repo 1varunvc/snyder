@@ -29,7 +29,9 @@ if (config.spotify.enableSpotifyIntegration) {
 
       logger.debug(`Fetching data from Spotify endpoint: ${endpoint}`);
       const response = await axios(options);
-      logger.info(`Data fetched successfully from Spotify endpoint: ${endpoint}`);
+      logger.info(
+        `Data fetched successfully from Spotify endpoint: ${endpoint}`
+      );
 
       // Cache the data
       await cache.set(cacheKey, response.data, CACHE_TTL);

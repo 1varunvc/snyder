@@ -28,7 +28,8 @@ exports.searchVideos = async (req, res, next) => {
     const apiResults = await youtubeAPI.searchVideos(query);
 
     // Process the data
-    const processedResults = youtubeDataProcessor.processSearchResults(apiResults);
+    const processedResults =
+      youtubeDataProcessor.processSearchResults(apiResults);
 
     logger.info('YouTube search successful');
     res.status(200).json(processedResults);
@@ -51,7 +52,9 @@ exports.getVideoDetails = async (req, res, next) => {
     }
 
     if (!config.youtube.enableYouTubeIntegration) {
-      logger.warn('YouTube integration is disabled, cannot fetch video details');
+      logger.warn(
+        'YouTube integration is disabled, cannot fetch video details'
+      );
       return next(new AppError(ERRORS.YOUTUBE_DISABLED));
     }
 
@@ -63,8 +66,13 @@ exports.getVideoDetails = async (req, res, next) => {
     ]);
 
     // Process the data
-    const videoDetails = youtubeDataProcessor.processVideoDetails(videoDetailsApiResult);
-    const videoStats = youtubeDataProcessor.processVideoStatistics(videoStatsApiResult, req.region);
+    const videoDetails = youtubeDataProcessor.processVideoDetails(
+      videoDetailsApiResult
+    );
+    const videoStats = youtubeDataProcessor.processVideoStatistics(
+      videoStatsApiResult,
+      req.region
+    );
 
     const combinedData = { ...videoDetails, ...videoStats };
 

@@ -66,7 +66,9 @@ async function refreshSpotifyToken(refreshToken) {
     logger.info('Spotify access token refreshed successfully');
     return { newAccessToken, newExpiresIn };
   } catch (error) {
-    logger.error(`Failed to refresh Spotify access token: ${error.response.data}`);
+    logger.error(
+      `Failed to refresh Spotify access token: ${error.response.data}`
+    );
     throw error;
   }
 }

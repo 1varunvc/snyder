@@ -34,15 +34,23 @@ module.exports = (err, req, res, next) => {
   // Log the error stack only if in development mode
   if (process.env.NODE_ENV === 'development') {
     if (uniqueErrorId) {
-      logger.error(`Error Code: ${errorCode}\nUnique ID: ${uniqueErrorId}\nStatus: ${status}\nMessage: ${message}\nStack: ${err.stack}`);
+      logger.error(
+        `Error Code: ${errorCode}\nUnique ID: ${uniqueErrorId}\nStatus: ${status}\nMessage: ${message}\nStack: ${err.stack}`
+      );
     } else {
-      logger.error(`Error Code: ${errorCode}\nStatus: ${status}\nMessage: ${message}\nStack: ${err.stack}`);
+      logger.error(
+        `Error Code: ${errorCode}\nStatus: ${status}\nMessage: ${message}\nStack: ${err.stack}`
+      );
     }
   } else {
     if (uniqueErrorId) {
-      logger.error(`Error Code: ${errorCode}\nUnique ID: ${uniqueErrorId}\nStatus: ${status}\nMessage: ${message}`);
+      logger.error(
+        `Error Code: ${errorCode}\nUnique ID: ${uniqueErrorId}\nStatus: ${status}\nMessage: ${message}`
+      );
     } else {
-      logger.error(`Error Code: ${errorCode}\nStatus: ${status}\nMessage: ${message}`);
+      logger.error(
+        `Error Code: ${errorCode}\nStatus: ${status}\nMessage: ${message}`
+      );
     }
   }
 

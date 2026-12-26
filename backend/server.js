@@ -116,7 +116,9 @@ const startServer = async () => {
       process.exit(1); // Exit the application if Redis connection fails
     }
   } else {
-    logger.info('Caching is disabled. Starting server without Redis connection...');
+    logger.info(
+      'Caching is disabled. Starting server without Redis connection...'
+    );
   }
 
   const server = app.listen(config.port, () => {
