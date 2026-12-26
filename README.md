@@ -47,7 +47,7 @@ Each query is one YouTube search for 30 videos in the music category. The backen
 
 1. A description that starts with "Provided to YouTube by" belongs to a song that a label uploaded, so it is a song.
 2. A title without "audio", "lyric", "lyrics", or "lyrical" is a video.
-3. A title with one of those words is a song only if the channel belongs to the artist or to a known label. Otherwise it is a video.
+3. A title with one of those words is a song only if it also names the channel, or if the channel is a known label. Otherwise it is a video.
 
 The rules are in [`backend/youtube/youtubeDataProcessor.js`](backend/youtube/youtubeDataProcessor.js), and the labels are in [`backend/config/productionHouses.js`](backend/config/productionHouses.js).
 

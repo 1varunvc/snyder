@@ -72,4 +72,4 @@ The real response has the addresses of the images in `thumbnails`.
 
 ## Redis Cache
 
-The cache is optional. With `ENABLE_CACHE=true`, the server connects to `REDIS_URL` before it starts and keeps results there, and it does not start if the connection fails. With `ENABLE_CACHE=false`, it never connects to Redis. The live site leaves it off, since Netlify keeps the results.
+The cache is optional. With `ENABLE_CACHE=true`, the server connects to `REDIS_URL` when it starts and keeps results there. If Redis cannot be reached, the server keeps trying, and searches wait without an answer. With `ENABLE_CACHE=false`, it never connects to Redis. The live site leaves it off, since Netlify keeps the results.
