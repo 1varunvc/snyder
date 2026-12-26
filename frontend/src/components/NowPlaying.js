@@ -1,5 +1,6 @@
 // components/NowPlaying.js
 import { useEffect, useRef, useState } from 'react';
+import { useLibrary } from '../context/LibraryContext';
 import { useQueue } from '../context/QueueContext';
 import useYouTubePlayer from '../player/useYouTubePlayer';
 import Icon from './Icon';
@@ -13,6 +14,7 @@ const formatTime = (seconds) =>
  */
 export default function NowPlaying() {
   const { tracks, index, skippedTitle, dispatch } = useQueue();
+  const { library, change } = useLibrary();
   const [isQueueOpen, setIsQueueOpen] = useState(false);
   const queueHeadingRef = useRef(null);
 
@@ -29,6 +31,12 @@ export default function NowPlaying() {
     if (player.status === 'ended') dispatch({ type: 'goTo', index: index + 1 });
     if (player.status === 'failed') dispatch({ type: 'skip' });
   }, [player.status, hasNext, index, dispatch]);
+
+  // A track counts as recently played once it starts
+  const isStarted = player.isPlaying;
+  useEffect(() => {
+    if (isStarted) change({ type: 'played', track });
+  }, [isStarted, track, change]);
 
   // The button that was pressed disappears with its track, so the focus moves to the heading above it
   const remove = (key) => {
@@ -50,6 +58,16 @@ export default function NowPlaying() {
             <p className="nowPlayingTitle">{track.title}</p>
             <p className="trackDetails">{track.channelTitle}</p>
           </div>
+          <button
+            type="button"
+            className="iconButton favorite"
+            aria-label="Favorite"
+            aria-pressed={library.favorites.includes(track.videoId)}
+            title="Favorite"
+            onClick={() => change({ type: 'toggle', list: 'favorites', track })}
+          >
+            <Icon name="heart" />
+          </button>
           <button
             type="button"
             className="queueToggle"

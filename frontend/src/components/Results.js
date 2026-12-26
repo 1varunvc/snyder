@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { searchMusic } from '../api/searchApi';
 import handPicked from '../data/handPicked';
 import TrackList from './TrackList';
+import YouTubeLogo from './YouTubeLogo';
 
 /**
  * The results of a query. A new `attempt` searches again, even for the same query.
@@ -27,6 +28,11 @@ export default function Results({ query, attempt }) {
   const { status, songs = [], videos = [] } = search;
   const count = songs.length + videos.length;
 
+  const sections = [
+    { heading: 'Songs', tracks: status === 'failed' ? handPicked : songs },
+    { heading: 'Videos', tracks: videos },
+  ].filter(({ tracks }) => tracks.length);
+
   const notices = {
     loading: `Searching for "${query}"`,
     failed:
@@ -42,11 +48,13 @@ export default function Results({ query, attempt }) {
       <p className={count ? 'visuallyHidden' : 'notice'} role="status">
         {notices[status]}
       </p>
-      <TrackList
-        heading="Songs"
-        tracks={status === 'failed' ? handPicked : songs}
-      />
-      <TrackList heading="Videos" tracks={videos} />
+      {sections.length > 0 && <YouTubeLogo />}
+      {sections.map(({ heading, tracks }) => (
+        <section key={heading}>
+          <h2>{heading}</h2>
+          <TrackList tracks={tracks} />
+        </section>
+      ))}
     </>
   );
 }
