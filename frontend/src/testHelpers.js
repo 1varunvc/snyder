@@ -11,17 +11,26 @@ export const track = (videoId, title) => ({
 });
 
 // Stands in for the YouTube player and records what it was asked to play
-export const player = { played: [], events: {} };
+export const player = { played: [], calls: [], events: {} };
 
 class FakePlayer {
   constructor(element, options) {
     player.events = options.events;
     player.played = [options.videoId];
+    player.calls = [];
     Promise.resolve().then(() => act(() => options.events.onReady()));
   }
 
   loadVideoById(videoId) {
     player.played.push(videoId);
+  }
+
+  playVideo() {
+    player.calls.push('play');
+  }
+
+  pauseVideo() {
+    player.calls.push('pause');
   }
 
   destroy() {}

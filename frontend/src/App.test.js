@@ -1,5 +1,12 @@
 // App.test.js
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import {
@@ -114,4 +121,40 @@ test('searching for the same words again tries again', async () => {
   expect(
     await screen.findByRole('button', { name: /^First/ })
   ).toBeInTheDocument();
+});
+
+test('going back to a search shows its results without a new search', async () => {
+  respond(200, [track('a', 'First')]);
+  render(<App />);
+  search('song');
+  await screen.findByRole('button', { name: /^First/ });
+
+  userEvent.click(screen.getByRole('link', { name: 'Library' }));
+  expect(
+    screen.queryByRole('button', { name: /^First/ })
+  ).not.toBeInTheDocument();
+  search('song');
+
+  expect(screen.getByRole('button', { name: /^First/ })).toBeInTheDocument();
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+});
+
+test('the slash key goes to the search bar, and the space bar pauses and plays', async () => {
+  respond(200, [track('a', 'First')]);
+  render(<App />);
+  fireEvent.keyDown(document.body, { key: '/' });
+  expect(screen.getByRole('searchbox')).toHaveFocus();
+
+  search('song');
+  userEvent.click(await screen.findByRole('button', { name: /^First/ }));
+  await act(async () => {});
+  act(() => player.events.onStateChange({ data: 1 }));
+  const current = screen.getByRole('button', { name: /^First/ });
+  fireEvent.keyDown(current, { key: ' ' });
+  expect(player.calls).toEqual(['pause']);
+
+  act(() => player.events.onStateChange({ data: 2 }));
+  fireEvent.keyDown(document.body, { key: ' ' });
+  fireEvent.keyDown(screen.getByRole('searchbox'), { key: ' ' });
+  expect(player.calls).toEqual(['pause', 'play']);
 });

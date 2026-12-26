@@ -112,6 +112,10 @@ test('a playlist can be put in order, renamed, and deleted', async () => {
   expect(screen.getByRole('button', { name: 'Move Old a up' })).toHaveFocus();
   click('Remove Old c');
   expect(titles()).toEqual(['Old b', 'Old a']);
+  expect(screen.getByRole('button', { name: 'Remove Old a' })).toHaveFocus();
+  click('Undo');
+  expect(titles()).toEqual(['Old b', 'Old c', 'Old a']);
+  click('Remove Old c');
 
   const field = screen.getByRole('textbox', { name: 'Name of the playlist' });
   userEvent.clear(field);
@@ -191,7 +195,7 @@ test('the link of a playlist opens it in another browser, where it can be saved'
   window.history.replaceState(null, '', '/?library=mix');
   const { unmount } = render(<App />);
   click('Copy link');
-  expect(await screen.findByText(/The link is copied/)).toBeInTheDocument();
+  expect(await screen.findByText(/Link copied/)).toBeInTheDocument();
   unmount();
 
   resetPage(writeText.mock.calls[0][0]);
@@ -299,4 +303,18 @@ test('an old copy of a song from the queue does not replace newer details', () =
 
   expect(next.details[ONE].title).toBe('New');
   expect(next.favorites).toEqual([ONE]);
+});
+
+test('shuffle plays every song of a list once', async () => {
+  saveVisit(1, { favorites: [ONE, TWO, THREE] });
+  window.history.replaceState(null, '', '/?library=favorites');
+  jest.spyOn(Math, 'random').mockReturnValue(0);
+  render(<App />);
+
+  click('Shuffle');
+  await act(async () => {});
+  click('Next');
+  click('Next');
+
+  await waitFor(() => expect(player.played).toEqual([TWO, THREE, ONE]));
 });
