@@ -1,5 +1,5 @@
 // App.test.js
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 
@@ -96,4 +96,57 @@ test('songs are still offered when search is unavailable', async () => {
 
   expect(await screen.findByText(/Search is resting/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /^Believer/ })).toBeInTheDocument();
+});
+
+test('a song that is added after the last one has ended starts right away', async () => {
+  respond(200, [track('a', 'First')], [track('c', 'Clip')]);
+  render(<App />);
+
+  search('song');
+  userEvent.click(await screen.findByRole('button', { name: /^First/ }));
+  await act(async () => {});
+  act(() => player.events.onStateChange({ data: 0 }));
+  userEvent.click(
+    screen.getByRole('button', { name: 'Add Clip to the queue' })
+  );
+
+  await waitFor(() => expect(player.played).toEqual(['a', 'c']));
+});
+
+test('a video that cannot be played is skipped and leaves the queue', async () => {
+  respond(200, [
+    track('a', 'First'),
+    track('b', 'Broken'),
+    track('c', 'Third'),
+  ]);
+  render(<App />);
+
+  search('song');
+  userEvent.click(await screen.findByRole('button', { name: /^First/ }));
+  await act(async () => {});
+  userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  await waitFor(() => expect(player.played).toEqual(['a', 'b']));
+  act(() => player.events.onError());
+
+  expect(await screen.findByText(/"Broken" cannot be played/)).toBeVisible();
+  expect(player.played).toEqual(['a', 'b', 'c']);
+
+  userEvent.click(screen.getByRole('button', { name: 'Previous' }));
+
+  await waitFor(() => expect(player.played).toEqual(['a', 'b', 'c', 'a']));
+  expect(screen.queryByText(/cannot be played/)).not.toBeInTheDocument();
+});
+
+test('searching for the same words again tries again', async () => {
+  respond(503);
+  render(<App />);
+  search('song');
+  await screen.findByText(/Search is resting/);
+
+  respond(200, [track('a', 'First')]);
+  search('');
+
+  expect(
+    await screen.findByRole('button', { name: /^First/ })
+  ).toBeInTheDocument();
 });
