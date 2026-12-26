@@ -243,7 +243,9 @@ test('lists still work when the browser does not save them, and the visitor is t
   click('Favorites');
 
   expect(screen.getByText(/does not let Snyder save/)).toBeInTheDocument();
-  document.dispatchEvent(new Event('visibilitychange'));
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
   userEvent.click(screen.getByRole('link', { name: 'Library' }));
   expect(
     screen.getByRole('link', { name: 'Favorites 1 song' })
@@ -317,4 +319,87 @@ test('shuffle plays every song of a list once', async () => {
   click('Next');
 
   await waitFor(() => expect(player.played).toEqual([TWO, THREE, ONE]));
+});
+
+test('saved songs still play when their names can never be loaded again', async () => {
+  saveVisit(24, { favorites: [ONE, TWO] });
+  respond(503);
+  window.history.replaceState(null, '', '/?library=favorites');
+  render(<App />);
+  await screen.findByRole('alert');
+  expect(titles()).toEqual(['Song 1', 'Song 2']);
+  expect(window.localStorage.getItem('snyder-library')).not.toMatch('Old a');
+
+  click(/^Song 1/);
+  await act(async () => {});
+  act(() => player.events.onStateChange({ data: 1 }));
+
+  expect(player.played).toEqual([ONE]);
+  expect(loadLibrary().recent).toEqual([ONE]);
+  expect(loadLibrary().details).toEqual({});
+});
+
+test('an empty answer for many videos does not empty the lists', async () => {
+  const ids = Array.from({ length: 6 }, (_, i) => `video${i}`.padEnd(11, 'x'));
+  window.localStorage.setItem(
+    'snyder-library',
+    JSON.stringify({ favorites: ids })
+  );
+  respond(200);
+  window.history.replaceState(null, '', '/?library=favorites');
+  render(<App />);
+
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  expect(loadLibrary().favorites).toEqual(ids);
+});
+
+test('the refresh is tried again when the page wakes up', async () => {
+  saveVisit(21, { favorites: [ONE] });
+  respond(503);
+  window.history.replaceState(null, '', '/?library=favorites');
+  render(<App />);
+  await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+  await act(async () => {});
+
+  respond(200, [], [], [track(ONE, 'New a')]);
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+
+  await waitFor(() => expect(titles()).toEqual(['New a']));
+});
+
+test('a link that is pasted into the search bar opens the playlist in its order', async () => {
+  respond(200, [], [], [track(ONE, 'First'), track(TWO, 'Second')]);
+  render(<App />);
+
+  search(buildPlaylistLink('Mix', [TWO, ONE]));
+
+  expect(screen.getByRole('heading', { name: 'Mix' })).toHaveFocus();
+  await screen.findByText('First');
+  expect(titles()).toEqual(['Second', 'First']);
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+});
+
+test('taking a song out of the list that is open moves the focus to the list, and undo brings it back', () => {
+  saveVisit(1, { favorites: [ONE, TWO] });
+  window.history.replaceState(null, '', '/?library=favorites');
+  render(<App />);
+  click('Add Old a to a list');
+  click('Favorites');
+
+  expect(titles()).toEqual(['Old b']);
+  expect(within(screen.getByRole('main')).getByRole('list')).toHaveFocus();
+  click('Undo');
+  expect(titles()).toEqual(['Old a', 'Old b']);
+});
+
+test('a long name with an emoji at its end stays valid', () => {
+  const name = 'x'.repeat(59);
+  const shared = readPlaylistLink(
+    new URL(buildPlaylistLink(`${name}\u{1F3B5}more`, [ONE])).hash
+  );
+
+  expect(shared.name).toBe(`${name}\u{1F3B5}`);
+  expect(() => buildPlaylistLink(shared.name, [ONE])).not.toThrow();
 });
