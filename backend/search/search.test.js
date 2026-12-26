@@ -1,0 +1,101 @@
+// search/search.test.js
+process.env.NODE_ENV = 'production';
+process.env.ENABLE_YOUTUBE_INTEGRATION = 'true';
+process.env.ENABLE_SPOTIFY_INTEGRATION = 'false';
+process.env.ENABLE_AUTH_ROUTES = 'false';
+process.env.ENABLE_CACHE = 'false';
+process.env.YOUTUBE_API_KEY = 'secret-key';
+
+const { test, beforeEach, afterEach, mock } = require('node:test');
+const assert = require('node:assert');
+const axios = require('axios');
+const logger = require('../utils/logger');
+const app = require('../server');
+
+let logged;
+
+beforeEach(() => {
+  logged = [];
+  ['info', 'warn', 'error', 'debug'].forEach((level) =>
+    mock.method(logger, level, (message) => logged.push(message))
+  );
+});
+
+afterEach(() => mock.restoreAll());
+
+// Builds one video the way the YouTube API returns it
+const video = (id, title, channelTitle, description = '') => ({
+  id: { videoId: id },
+  snippet: { title, channelTitle, description, publishedAt: '2024-01-01' },
+});
+
+// Requests a path from the real app on a free port
+async function request(path) {
+  const server = app.listen(0);
+  try {
+    return await fetch(`http://localhost:${server.address().port}${path}`);
+  } finally {
+    server.close();
+  }
+}
+
+test('results are sorted into songs and videos with readable titles', async () => {
+  mock.method(axios, 'get', async () => ({
+    data: {
+      items: [
+        video(
+          'a',
+          'Tom &amp; Jerry',
+          'Tom - Topic',
+          'Provided to YouTube by X'
+        ),
+        video('b', 'Tere Naam (Lyrical)', 'Zee Music Company'),
+        video('c', 'Halo (Lyrics)', 'Some Fan'),
+        video('d', 'Halo (Official Video)', 'BeyonceVEVO'),
+      ],
+    },
+  }));
+
+  const response = await request('/api/search?q=song');
+  const { audios, videos } = (await response.json()).youtube.tracks;
+
+  assert.strictEqual(response.status, 200);
+  assert.match(response.headers.get('netlify-cdn-cache-control'), /durable/);
+  assert.deepStrictEqual(
+    audios.map((item) => [item.videoId, item.title]),
+    [
+      ['a', 'Tom & Jerry'],
+      ['b', 'Tere Naam (Lyrical)'],
+    ]
+  );
+  assert.deepStrictEqual(
+    videos.map((item) => item.videoId),
+    ['c', 'd']
+  );
+});
+
+test('a used up daily limit is reported, not cached, and does not log the key', async () => {
+  mock.method(axios, 'get', async () => {
+    throw Object.assign(new Error('Request failed with status code 403'), {
+      response: { status: 403 },
+      config: { params: { key: 'secret-key' } },
+    });
+  });
+
+  const response = await request('/api/search?q=song');
+  const body = await response.json();
+
+  assert.strictEqual(response.status, 503);
+  assert.strictEqual(response.headers.get('cache-control'), 'no-store');
+  assert.match(body.message, /daily limit/);
+  assert.strictEqual(logged.join('\n').includes('secret-key'), false);
+});
+
+test('a search without words is refused before it reaches YouTube', async () => {
+  const get = mock.method(axios, 'get', async () => ({ data: { items: [] } }));
+
+  const response = await request('/api/search?q=%20');
+
+  assert.strictEqual(response.status, 400);
+  assert.strictEqual(get.mock.callCount(), 0);
+});
