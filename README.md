@@ -65,7 +65,7 @@ Favorites, playlists, and recently played songs stay in the browser, in its loca
 
 YouTube allows an app to keep the details of a video, such as its title, for 30 days. Snyder therefore refreshes them after 20 days, when it is opened. The refresh asks for up to 50 videos at once and does not count as a search. Videos that were deleted from YouTube leave the lists.
 
-The link of a playlist holds its name and its video IDs after a `#`, a part of the address that browsers do not send to the server.
+The link of a playlist holds its name and its video IDs after a `#`, a part of the address that browsers do not send to the server. Opening the link asks for the current details of these videos.
 
 ## Project Structure
 
@@ -97,9 +97,9 @@ Snyder needs Node.js 22.12 or later and a key for the [YouTube Data API v3](http
 ## Known Limits
 
 - YouTube allows 100 searches a day. Results are kept for a week, so a repeated query does not count. After the limit, the site offers its six songs until midnight Pacific Time.
-- Google may switch off a key that is unused for 90 days, so a scheduled function runs one search a month. If the key is switched off anyway, the site offers the same songs instead of search results.
+- Google may switch off a key that is unused for 90 days, so a scheduled function runs one search a month. If the key is switched off anyway, the site offers the same songs instead of search results. Saved songs still play then, but lose their names after 23 days.
 - YouTube requires the video to stay visible, so Snyder cannot play audio alone or in the background.
-- The lists belong to one browser on one device. Safari can clear them after seven days without a visit, and Snyder on the home screen of an iPhone keeps its own lists. The link of a playlist brings it back or moves it.
+- The lists belong to one browser on one device. Safari can clear them after seven days without a visit, and Snyder on the home screen of an iPhone keeps its own lists. The link of a playlist brings it back or moves it. In the installed app, the link can be pasted into the search bar.
 - The installed app needs an internet connection.
 - Spotify is switched off. The backend can search it, but the interface does not show those results.
 - This repository is no longer maintained.
