@@ -38,10 +38,6 @@ const ERROR_DEFINITIONS = {
     message: 'Failed to fetch YouTube data.',
     httpStatus: 500,
   },
-  ERR_YOUTUBE_FETCH_FAILED: {
-    message: 'Failed to fetch YouTube data.',
-    httpStatus: 500,
-  },
 
   // Spotify Module
   ERR_SPOTIFY_DISABLED: {
@@ -53,10 +49,6 @@ const ERROR_DEFINITIONS = {
     httpStatus: 400,
   },
   ERR_SPOTIFY_FETCH: {
-    message: 'Failed to fetch Spotify data.',
-    httpStatus: 500,
-  },
-  ERR_SPOTIFY_FETCH_FAILED: {
     message: 'Failed to fetch Spotify data.',
     httpStatus: 500,
   },
@@ -106,14 +98,12 @@ const ERRORS = {
   YOUTUBE_DISABLED: 'ERR_YOUTUBE_DISABLED',
   YOUTUBE_MISSING_QUERY: 'ERR_YOUTUBE_MISSING_QUERY',
   YOUTUBE_MISSING_VIDEOID: 'ERR_YOUTUBE_MISSING_VIDEOID',
-  YOUTUBE_FETCH: 'ERR_YOUTUBE_FETCH',
-  YOUTUBE_FETCH_FAILED: 'ERR_YOUTUBE_FETCH_FAILED',
+  YOUTUBE_FETCH_FAILED: 'ERR_YOUTUBE_FETCH',
 
   // Spotify Module
   SPOTIFY_DISABLED: 'ERR_SPOTIFY_DISABLED',
   SPOTIFY_MISSING_QUERY: 'ERR_SPOTIFY_MISSING_QUERY',
-  SPOTIFY_FETCH: 'ERR_SPOTIFY_FETCH',
-  SPOTIFY_FETCH_FAILED: 'ERR_SPOTIFY_FETCH_FAILED',
+  SPOTIFY_FETCH_FAILED: 'ERR_SPOTIFY_FETCH',
 
   // Authentication Module
   AUTH_FAILED: 'ERR_AUTH_FAILED',

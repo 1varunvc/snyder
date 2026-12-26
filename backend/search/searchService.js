@@ -48,8 +48,8 @@ exports.unifiedSearch = async (query) => {
           .catch((error) => {
             logger.error(`Error in Spotify search: ${error}`);
             results.spotify = {
-              error: ERROR_DEFINITIONS[ERRORS.SPOTIFY_FETCH].message,
-              errorCode: ERRORS.SPOTIFY_FETCH,
+              error: ERROR_DEFINITIONS[ERRORS.SPOTIFY_FETCH_FAILED].message,
+              errorCode: ERRORS.SPOTIFY_FETCH_FAILED,
             };
           })
       );
@@ -73,10 +73,8 @@ exports.unifiedSearch = async (query) => {
           })
           .catch((error) => {
             logger.error(`Error in YouTube search: ${error}`);
-            results.youtube = {
-              error: ERROR_DEFINITIONS[ERRORS.YOUTUBE_FETCH].message,
-              errorCode: ERRORS.YOUTUBE_FETCH,
-            };
+            // Instead of setting error fields, throw the AppError from YouTube service
+            throw new AppError(ERRORS.YOUTUBE_FETCH_FAILED);
           })
       );
     } else {
@@ -87,23 +85,23 @@ exports.unifiedSearch = async (query) => {
       };
     }
 
-    // If no integrations are enabled, throw an AppError
-    if (!config.spotify.enableSpotifyIntegration && !config.youtube.enableYouTubeIntegration) {
-      logger.warn('No integrations are enabled, cannot perform search');
-      throw new AppError(ERRORS.NO_INTEGRATIONS);
-    }
-
     // Wait for all enabled searches to complete
     await Promise.all(searchPromises);
 
     logger.debug('Searches completed');
 
-    // Cache the unified search results
-    await cache.set(cacheKey, results, CACHE_TTL);
+    // Cache the results only if every enabled search worked, so that a failed one is tried again next time
+    const hasFailed =
+      results.youtube.error ||
+      results.spotify.errorCode === ERRORS.SPOTIFY_FETCH_FAILED;
+    if (!hasFailed) {
+      await cache.set(cacheKey, results, CACHE_TTL);
+    }
 
     return results;
   } catch (error) {
     logger.error(`Error in unifiedSearch: ${error}`);
+    // Re-throw the error to be handled by the controller
     throw error;
   }
 };
