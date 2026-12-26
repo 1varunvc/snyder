@@ -56,7 +56,15 @@ function Page() {
     window.scrollTo(0, 0);
   };
 
-  const search = (query) => goTo(`/?q=${encodeURIComponent(query)}`);
+  // An installed app has no address bar, so the link of a playlist can be pasted into the search bar
+  const search = (text) => {
+    const [, playlist] = text.split('/#playlist=');
+    goTo(
+      playlist === undefined
+        ? `/?q=${encodeURIComponent(text)}`
+        : `/#playlist=${playlist}`
+    );
+  };
 
   const { query, list, shared } = page;
   const navigation = { headingRef, onNavigate: goTo };

@@ -21,8 +21,10 @@ export function readPlaylistLink(hash) {
   const videoIds = (params.get('songs') || '')
     .split(',')
     .filter((id) => /^[\w-]{11}$/.test(id));
+  // Spreading the name keeps an emoji whole, which `slice` alone can cut in half
+  const name = [...params.get('playlist').trim()].slice(0, 60).join('');
   return {
-    name: params.get('playlist').trim().slice(0, 60) || 'Shared Playlist',
+    name: name || 'Shared Playlist',
     videoIds: [...new Set(videoIds)],
   };
 }
