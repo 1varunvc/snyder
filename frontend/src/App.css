@@ -1,4 +1,4 @@
-/* This is a mobile-first design. On a phone the player sits at the bottom, and on a wide screen it moves to the right. */
+/* This is a mobile-first design. On an upright phone the player sits at the bottom, and on wider screens it moves to the right. */
 .page {
   min-height: 100vh;
 }
@@ -209,6 +209,8 @@ h2 {
   display: flex;
   flex-direction: column;
   max-height: 100vh;
+  max-height: 100dvh;
+  overflow-y: auto;
   background-color: #0b0b0b;
   border-top: 1px solid #262626;
 }
@@ -281,8 +283,14 @@ input[type='range'] {
   padding: 0.6rem 0;
 }
 
+.skipped {
+  font-size: 0.8rem;
+  margin: 0;
+}
+
 .queue {
   display: none;
+  min-height: 9rem;
   overflow-y: auto;
   padding: 0 0.6rem 1rem;
 }
@@ -319,10 +327,11 @@ input[type='range'] {
   text-decoration: underline;
 }
 
-@media (min-width: 48rem) {
+/* A phone on its side is included, since a video of the full width would cover all of it */
+@media (min-width: 48rem), (min-width: 30rem) and (orientation: landscape) {
   .hasPlayer {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 23rem;
+    grid-template-columns: minmax(0, 1fr) min(23rem, 55vw);
   }
 
   .hasPlayer .content {
@@ -333,6 +342,7 @@ input[type='range'] {
     position: sticky;
     inset: 0 auto auto;
     height: 100vh;
+    height: 100dvh;
     border-top: none;
     border-left: 1px solid #262626;
   }
