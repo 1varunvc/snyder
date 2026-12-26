@@ -99,3 +99,14 @@ test('a search without words is refused before it reaches YouTube', async () => 
   assert.strictEqual(response.status, 400);
   assert.strictEqual(get.mock.callCount(), 0);
 });
+
+test('a query that is a list or an object is refused without a search', async () => {
+  const search = mock.method(axios, 'get', async () => ({ data: {} }));
+
+  for (const value of ['[]=song', '[toString]=song', '=one&q=two']) {
+    const response = await request(`/api/search?q${value}`);
+
+    assert.strictEqual(response.status, 400);
+  }
+  assert.strictEqual(search.mock.callCount(), 0);
+});

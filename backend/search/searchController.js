@@ -8,7 +8,8 @@ const { ERRORS } = require('../utils/errorHandling/errors');
  * Controller to handle search requests.
  */
 exports.search = async (req, res, next) => {
-  const query = String(req.query.q || '').trim();
+  // An address such as '/api/search?q[]=song' holds a list or an object, which is treated as no query
+  const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
 
   if (!query) {
     logger.warn('Missing required parameter: q in search');
