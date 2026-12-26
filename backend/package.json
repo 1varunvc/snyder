@@ -7,11 +7,13 @@
     "start": "cross-env NODE_ENV=default node server.js",
     "start:dev": "cross-env NODE_ENV=development node server.js",
     "start:prod": "cross-env NODE_ENV=production node server.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --test \"**/*.test.js\""
   },
   "author": "1varunvc",
   "license": "MIT",
   "dependencies": {
+    "@netlify/aws-lambda-compat": "3.0.1",
     "axios": "1.23.0",
     "dotenv": "16.6.1",
     "express": "4.22.3",
@@ -21,6 +23,7 @@
     "passport": "0.7.0",
     "passport-spotify": "2.0.0",
     "redis": "4.7.1",
+    "serverless-http": "4.0.0",
     "uuid": "11.1.1",
     "winston": "3.19.0"
   },

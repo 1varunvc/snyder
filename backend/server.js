@@ -87,7 +87,7 @@ if (config.nodeEnv === 'development') {
 // Default route
 app.get('/', (req, res) => {
   logger.debug('Received request on default route');
-  res.status(200).send('Welcome to Snyder: An upcoming music platform.');
+  res.status(200).send('Welcome to the Snyder API.');
 });
 
 // Handle undefined routes
@@ -135,8 +135,10 @@ const startServer = async () => {
   });
 };
 
-// Start the server
-startServer();
+// Netlify imports the app and runs it as a function, so the server starts only when this file is run directly
+if (require.main === module) {
+  startServer();
+}
 
 // Graceful shutdown handler
 process.on('SIGINT', async () => {
@@ -154,3 +156,5 @@ process.on('SIGINT', async () => {
   logger.info('Shutting down the server...');
   process.exit();
 });
+
+module.exports = app;

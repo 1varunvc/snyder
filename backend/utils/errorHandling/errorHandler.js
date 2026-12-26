@@ -65,6 +65,7 @@ module.exports = (err, req, res, next) => {
     response.errorId = uniqueErrorId;
   }
 
-  // Send appropriate response status and error message
+  // Send appropriate response status and error message. An error is never stored by a cache.
+  res.set('Cache-Control', 'no-store');
   res.status(statusCode).json(response);
 };

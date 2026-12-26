@@ -8,7 +8,7 @@ const { ERRORS } = require('../utils/errorHandling/errors');
  * Controller to handle search requests.
  */
 exports.search = async (req, res, next) => {
-  const query = req.query.q;
+  const query = String(req.query.q || '').trim();
 
   if (!query) {
     logger.warn('Missing required parameter: q in search');
@@ -26,6 +26,11 @@ exports.search = async (req, res, next) => {
       // Throw the same AppError that the YouTube service provided
       throw new AppError(results.youtube.errorCode);
     }
+
+    // Netlify keeps each response for a week, so a repeated query uses none of the daily YouTube searches
+    res.set('Cache-Control', 'public, max-age=0, must-revalidate');
+    res.set('Netlify-CDN-Cache-Control', 'public, durable, max-age=604800');
+    res.set('Netlify-Vary', 'query=q');
 
     // If YouTube search was successful, send the results
     res.status(200).json(results);
