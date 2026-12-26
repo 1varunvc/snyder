@@ -1,4 +1,5 @@
 // youtube/youtubeDataProcessor.js
+const he = require('he');
 const productionHouses = require('../config/productionHouses');
 const logger = require('../utils/logger');
 const { formatCount } = require('../utils/formatter');
@@ -31,6 +32,19 @@ function normalizeText(text) {
   return text.toLowerCase().replace(/[^\w\s]/gi, '');
 }
 
+/**
+ * Normalize a channel name, so that 'Sony Music India', 'SonyMusicIndiaVEVO', and 'Sony Music India - Topic' are all the same.
+ * @param {string} channelTitle - The channel name to normalize.
+ * @returns {string} The normalized channel name.
+ */
+function normalizeChannelTitle(channelTitle) {
+  return normalizeText(channelTitle.replace(/ - topic$/i, ''))
+    .replace(/vevo|music/g, '')
+    .replace(/\s+/g, '');
+}
+
+const normalizedProductionHouses = productionHouses.map(normalizeChannelTitle);
+
 // noinspection JSUnusedLocalSymbols
 /**
  * Check if the channel is an Official Artist Channel (OAC).
@@ -51,9 +65,7 @@ function isOfficialArtistChannel(channelId) {
 function classifyVideo(item) {
   const title = normalizeText(item.snippet.title).replace(/\s+/g, '');
   const description = normalizeText(item.snippet.description);
-  let channelTitle = normalizeText(item.snippet.channelTitle)
-    .replace(/vevo|music| - topic/gi, '')
-    .replace(/\s+/g, '');
+  const channelTitle = normalizeChannelTitle(item.snippet.channelTitle);
   const channelId = item.snippet.channelId;
 
   logger.silly("[Step 0] Initializing variables:");
@@ -108,7 +120,7 @@ function classifyVideo(item) {
   logger.silly("[Step 2c] Title does not match channel-specific variations. Checking production houses.");
 
   // ii. Check if channelTitle is a known production house
-  const isProductionHouse = productionHouses.includes(channelTitle);
+  const isProductionHouse = normalizedProductionHouses.includes(channelTitle);
   logger.silly("[Step 2c] Checking if channel title is a known production house:");
   logger.silly(`Is Production House: ${isProductionHouse}`);
 
@@ -135,17 +147,25 @@ exports.processSearchResults = (apiResults) => {
       return;
     }
 
-    const classification = classifyVideo(item);
+    // YouTube escapes characters in the text of search results, such as '&amp;' for '&'
+    const snippet = {
+      ...item.snippet,
+      title: he.decode(item.snippet.title || ''),
+      channelTitle: he.decode(item.snippet.channelTitle || ''),
+      description: he.decode(item.snippet.description || ''),
+    };
+
+    const classification = classifyVideo({ ...item, snippet });
 
     const processedItem = {
       videoId: item.id.videoId,
-      title: item.snippet.title || 'Unknown Title',
-      videoYear: item.snippet.publishedAt
-        ? new Date(item.snippet.publishedAt).getFullYear()
+      title: snippet.title || 'Unknown Title',
+      videoYear: snippet.publishedAt
+        ? new Date(snippet.publishedAt).getFullYear()
         : 'Unknown Year',
-      thumbnails: item.snippet.thumbnails,
-      channelTitle: item.snippet.channelTitle || 'Unknown Channel',
-      description: item.snippet.description || 'No Description Available',
+      thumbnails: snippet.thumbnails,
+      channelTitle: snippet.channelTitle || 'Unknown Channel',
+      description: snippet.description || 'No Description Available',
     };
 
     if (classification === 'Audio') {
