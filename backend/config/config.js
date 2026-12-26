@@ -46,9 +46,7 @@ module.exports = {
     enableSpotifyIntegration: process.env.ENABLE_SPOTIFY_INTEGRATION === 'true',
   },
   youtube: {
-    apiKeys: process.env.YOUTUBE_API_KEYS
-      ? process.env.YOUTUBE_API_KEYS.split(',')
-      : [],
+    apiKey: process.env.YOUTUBE_API_KEY,
     enableYouTubeIntegration: process.env.ENABLE_YOUTUBE_INTEGRATION === 'true',
   },
   redis: {

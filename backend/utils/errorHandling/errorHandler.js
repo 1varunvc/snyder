@@ -26,11 +26,9 @@ module.exports = (err, req, res, next) => {
   // Determine the appropriate user-facing message based on the status code
   let userMessage = '';
   if (statusCode === 500) {
-    userMessage = "An unexpected error occurred. Please report this issue at 'https://github.com/1varunvc/snyder/issues' including the error ID provided.";
-  } else if (statusCode >= 500 && statusCode < 600) {
-    userMessage = `${message} Please report this issue at 'https://github.com/1varunvc/snyder/issues' including the error ID provided.`;
+    userMessage = 'An unexpected error occurred.';
   } else {
-    userMessage = message; // For non-5xx errors, retain the original message
+    userMessage = message; // For other errors, retain the original message
   }
 
   // Log the error stack only if in development mode

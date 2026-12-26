@@ -7,7 +7,6 @@ const youtubeDataProcessor = require('../youtube/youtubeDataProcessor');
 const config = require('../config/config');
 const logger = require('../utils/logger');
 const cache = require('../utils/cache');
-const AppError = require('../utils/errorHandling/AppError');
 const { ERROR_DEFINITIONS, ERRORS } = require('../utils/errorHandling/errors');
 
 /**
@@ -74,7 +73,7 @@ exports.unifiedSearch = async (query) => {
           .catch((error) => {
             logger.error(`Error in YouTube search: ${error}`);
             // Instead of setting error fields, throw the AppError from YouTube service
-            throw new AppError(ERRORS.YOUTUBE_FETCH_FAILED);
+            throw error;
           })
       );
     } else {
