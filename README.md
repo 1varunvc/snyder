@@ -30,10 +30,10 @@ Spotify was part of the original idea, with both services in one search. It now 
 - Any track can be added to the queue, played out of order, or removed from it.
 - The music keeps playing during a new search.
 - Songs can be saved as favorites or in playlists, and the last 50 played songs are listed as well. No account is needed.
-- A playlist can be renamed, put in a new order, and shared with a link that opens it in any browser.
+- A playlist can be shuffled, renamed, put in a new order, and shared with a link that opens it in any browser. A removed song can be brought back with "Undo".
 - Phones and computers can install Snyder, so that it opens in its own window with its own icon.
-- The address contains the query, so a search can be shared or bookmarked.
-- The layout adapts to phones, tablets, and desktops. Everything works with a keyboard, and the animated logo stays still for visitors who turn off motion.
+- The address contains the query, so a search can be shared or bookmarked. Going back to a search shows its results at once.
+- The layout adapts to phones, tablets, and desktops. Everything works with a keyboard, where "/" goes to the search bar and the space bar pauses the music. All motion stops for visitors who turn it off.
 - When YouTube search is unavailable, six songs are offered instead.
 
 ## Screenshots
