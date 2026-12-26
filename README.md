@@ -14,9 +14,9 @@
 
 ## The Story
 
-Snyder is the second version of [One Music](https://github.com/1varunvc/one-music), the project that got me interested in programming in 2021. One Music worked, but the design of its backend made it hard to write more code on it or add features to it. In October 2024 I started again with a new structure, a new name, and a logo made with Canva.
+Snyder is the second take on [One Music](https://github.com/1varunvc/one-music), a music search app from 2021. The original worked, but its backend left little room to grow. Snyder began in October 2024 as a fresh start, with a new structure, a new name, and a new look.
 
-I had a number of plans for Snyder, but work always started to take priority. I also did not know if it would ever have enough of a community to build it forward. This version finishes the main part of the plan: search, a player, a queue, and a design of its own.
+The aim is simple: search, press play, and let the music continue. Songs are kept apart from videos, a queue decides what comes next, and the player stays in view during the next search.
 
 ## Features
 
