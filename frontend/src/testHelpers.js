@@ -7,21 +7,36 @@ export const track = (videoId, title) => ({
   title,
   channelTitle: 'Artist',
   videoYear: 2024,
+  isMadeForKids: false,
   thumbnails: { medium: { url: `https://i.ytimg.com/vi/${videoId}.jpg` } },
 });
 
 // Stands in for the YouTube player and records what it was asked to play
-export const player = { played: [], calls: [], events: {} };
+export const player = {
+  played: [],
+  calls: [],
+  events: {},
+  options: null,
+  time: 0,
+};
+
+/** Report a state as YouTube does. 0 is ended, 1 is playing, and 2 is paused. */
+export const reportState = (data) =>
+  act(() => player.events.onStateChange({ data }));
 
 class FakePlayer {
   constructor(element, options) {
     player.events = options.events;
+    player.options = options;
     player.played = [options.videoId];
     player.calls = [];
+    player.time = 0;
     Promise.resolve().then(() => act(() => options.events.onReady()));
   }
 
+  // The real player fails like this too, since its frame is gone
   loadVideoById(videoId) {
+    if (this.isDestroyed) throw new Error('The player was destroyed');
     player.played.push(videoId);
   }
 
@@ -33,7 +48,33 @@ class FakePlayer {
     player.calls.push('pause');
   }
 
-  destroy() {}
+  seekTo(seconds) {
+    player.calls.push(`seek ${seconds}`);
+  }
+
+  setVolume(volume) {
+    player.volume = volume;
+  }
+
+  mute() {
+    player.isMuted = true;
+  }
+
+  unMute() {
+    player.isMuted = false;
+  }
+
+  getCurrentTime() {
+    return player.time;
+  }
+
+  getDuration() {
+    return 200;
+  }
+
+  destroy() {
+    this.isDestroyed = true;
+  }
 }
 
 /**
@@ -66,6 +107,7 @@ export const click = (name) =>
 export const resetPage = (address = '/') => {
   window.history.replaceState(null, '', address);
   window.localStorage.clear();
+  window.sessionStorage.clear();
   window.scrollTo = jest.fn();
   window.YT = { Player: FakePlayer };
 };
