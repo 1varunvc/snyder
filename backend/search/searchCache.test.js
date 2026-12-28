@@ -102,3 +102,33 @@ test('the answer that YouTube is switched off is not stored', async () => {
   assert.strictEqual((await request('/api/search?q=fast')).status, 403);
   assert.strictEqual(stored.size, 0);
 });
+
+test('stored results are served when YouTube is switched off, and nothing new is fetched', async () => {
+  const get = mock.method(axios, 'get', answer);
+  const paths = [
+    '/api/youtube/search?q=fast',
+    `/api/youtube/details/${VIDEO_ID}`,
+    '/api/search?q=fast',
+  ];
+  const earlier = new Map();
+  for (const path of paths) {
+    earlier.set(path, await (await request(path)).json());
+  }
+  const calls = get.mock.callCount();
+
+  config.youtube.enableYouTubeIntegration = false;
+
+  for (const path of paths) {
+    const response = await request(path);
+    assert.strictEqual(response.status, 200, path);
+    assert.deepStrictEqual(await response.json(), earlier.get(path));
+  }
+  for (const path of [
+    '/api/youtube/search?q=new',
+    '/api/youtube/details/fKopy74weus',
+    '/api/search?q=new',
+  ]) {
+    assert.strictEqual((await request(path)).status, 403, path);
+  }
+  assert.strictEqual(get.mock.callCount(), calls);
+});
