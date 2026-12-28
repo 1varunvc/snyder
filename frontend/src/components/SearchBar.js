@@ -12,8 +12,13 @@ const MATCH_LIMIT = 5;
 
 /**
  * The search field. It offers the last searches, and while the visitor types, the saved songs that match.
+ * @param {string} [hint] - The text of the empty field.
  */
-export default function SearchBar({ query, onSearch }) {
+export default function SearchBar({
+  query,
+  onSearch,
+  hint = 'Song or artist',
+}) {
   const [text, setText] = useState(query);
   const [isOpen, setIsOpen] = useState(false);
   const [searches, setSearches] = useState([]);
@@ -80,7 +85,7 @@ export default function SearchBar({ query, onSearch }) {
           ref={inputRef}
           aria-keyshortcuts="/"
           aria-label="Search for a song or an artist"
-          placeholder="Song or artist"
+          placeholder={hint}
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}

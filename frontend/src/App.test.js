@@ -118,6 +118,22 @@ test('a failed search offers the other searches of the visitor', async () => {
   expect(global.fetch).toHaveBeenCalledWith('/api/search?q=queen');
 });
 
+test('the search bar of the home page suggests one of the songs, and an empty search does nothing', async () => {
+  respond(200, [track('a', 'First')]);
+  render(<App />);
+  const field = () => screen.getByRole('searchbox');
+  const hint = field().placeholder;
+  expect(handPicked.map(({ title }) => `Try "${title}"`)).toContain(hint);
+
+  userEvent.type(field(), '{enter}');
+  expect(global.fetch).not.toHaveBeenCalled();
+  expect(field().placeholder).toBe(hint);
+
+  search('song');
+  await screen.findByRole('button', { name: /^First/ });
+  expect(field().placeholder).toBe('Song or artist');
+});
+
 test('the songs to try are all different and have the shape of a video', () => {
   const count = (key) => new Set(handPicked.map((song) => song[key])).size;
 

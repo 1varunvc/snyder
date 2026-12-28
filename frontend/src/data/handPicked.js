@@ -1,5 +1,8 @@
 // data/handPicked.js
 
+// Titles longer than this are cut off in the search bar on a screen that is 320 pixels wide
+const HINT_LENGTH = 8;
+
 // The names and years are written by hand, so they are not data of YouTube, which an app may keep for 30 days only.
 // Every video was checked in December 2026: it plays in other sites, and it is not made for kids.
 const SONGS = [
@@ -60,3 +63,12 @@ const handPicked = SONGS.map(([videoId, title, channelTitle, videoYear]) => ({
 }));
 
 export default handPicked;
+
+/**
+ * @returns {string} A hint for the search bar that names one of these songs at random.
+ */
+export function pickHint() {
+  const short = handPicked.filter(({ title }) => title.length <= HINT_LENGTH);
+  const { title } = short[Math.floor(Math.random() * short.length)];
+  return `Try "${title}"`;
+}
