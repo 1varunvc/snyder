@@ -1,6 +1,23 @@
 // library/playlistLink.js
 
 /**
+ * Take the valid video IDs out of a list that came from outside, each one once.
+ * @param {string[]} ids - The list.
+ * @returns {string[]} The IDs.
+ */
+export const readVideoIds = (ids) => [
+  ...new Set(ids.filter((id) => /^[\w-]{11}$/.test(id))),
+];
+
+/**
+ * Shorten the name of a playlist that came from outside to the length that the name field allows.
+ * @param {string} name - The name.
+ * @returns {string} The name. Spreading it keeps an emoji whole, which `slice` alone can cut in half.
+ */
+export const readName = (name) =>
+  [...name.trim()].slice(0, 60).join('') || 'Shared Playlist';
+
+/**
  * Build a link that holds a whole playlist. The part after '#' never reaches the server that hosts the site.
  * @param {string} name - The name of the playlist.
  * @param {string[]} videoIds - Its videos.
@@ -18,13 +35,8 @@ export function readPlaylistLink(hash) {
   const params = new URLSearchParams(hash.slice(1));
   if (!params.has('playlist')) return null;
 
-  const videoIds = (params.get('songs') || '')
-    .split(',')
-    .filter((id) => /^[\w-]{11}$/.test(id));
-  // Spreading the name keeps an emoji whole, which `slice` alone can cut in half
-  const name = [...params.get('playlist').trim()].slice(0, 60).join('');
   return {
-    name: name || 'Shared Playlist',
-    videoIds: [...new Set(videoIds)],
+    name: readName(params.get('playlist')),
+    videoIds: readVideoIds((params.get('songs') || '').split(',')),
   };
 }
