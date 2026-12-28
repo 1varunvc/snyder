@@ -25,7 +25,7 @@ export default function NameForm({ label, button, name = '', onSubmit }) {
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
-      <button type="submit" className="pill">
+      <button type="submit" className="button">
         {button}
       </button>
     </form>
