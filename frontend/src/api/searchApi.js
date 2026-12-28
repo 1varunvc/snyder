@@ -1,9 +1,14 @@
 // api/searchApi.js
+import { normalizeQuery } from '../searchHistory';
 
+// The error has the status of the answer, or says that there was no answer at all
 async function getJson(address) {
-  const response = await fetch(address);
+  const response = await fetch(address).catch((error) => {
+    throw Object.assign(error, { isOffline: true });
+  });
   if (!response.ok) {
-    throw new Error(`Request failed with status ${response.status}`);
+    const error = new Error(`Request failed with status ${response.status}`);
+    throw Object.assign(error, { status: response.status });
   }
   return response.json();
 }
@@ -21,7 +26,7 @@ const withDate = (tracks) => {
  */
 export async function searchMusic(query) {
   const { youtube } = await getJson(
-    `/api/search?q=${encodeURIComponent(query)}`
+    `/api/search?q=${encodeURIComponent(normalizeQuery(query))}`
   );
   const { audios, videos } = youtube.tracks;
   return { songs: withDate(audios), videos: withDate(videos) };
@@ -38,7 +43,11 @@ export async function fetchTracks(videoIds) {
     const ids = videoIds.slice(i, i + 50).join(',');
     const answer = await getJson(`/api/tracks?ids=${ids}`);
     withDate(answer.tracks).forEach((track) =>
-      tracks.set(track.videoId, track)
+      // The library asks again for every song whose audience is unknown, so an answer always has to settle it
+      tracks.set(track.videoId, {
+        ...track,
+        isMadeForKids: Boolean(track.isMadeForKids),
+      })
     );
   }
 
