@@ -26,8 +26,13 @@ async function searchYouTube(query) {
       logger.warn(`The results have no durations: ${error.message}`);
     }
   }
+  const { youtube } = youtubeDataProcessor.processSearchResults(
+    apiResults,
+    apiDetails
+  );
+  // The date tells the caches how long they may keep the results, and the visitor how old they are
   return {
-    ...youtubeDataProcessor.processSearchResults(apiResults, apiDetails),
+    youtube: { ...youtube, fetchedAt: apiResults.fetchedAt },
     hasDetails,
   };
 }
@@ -39,7 +44,6 @@ async function searchYouTube(query) {
  */
 exports.unifiedSearch = async (query) => {
   const cacheKey = `unifiedSearch:${query}`;
-  const CACHE_TTL = 2592000; // 30 days, in seconds
 
   try {
     // Check if data is in cache
@@ -121,7 +125,11 @@ exports.unifiedSearch = async (query) => {
       results.youtube.error ||
       results.spotify.errorCode === ERRORS.SPOTIFY_FETCH_FAILED;
     if (!hasFailed) {
-      await cache.set(cacheKey, results, CACHE_TTL);
+      await cache.set(
+        cacheKey,
+        results,
+        youtubeAPI.remainingLifetime(results.youtube.fetchedAt)
+      );
     }
 
     return { results, hasDetails };

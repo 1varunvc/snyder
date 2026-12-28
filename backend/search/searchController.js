@@ -35,9 +35,12 @@ exports.search = async (req, res, next) => {
       // Half of the results are missing, so the next request has to try again
       res.set('Cache-Control', 'no-store');
     } else {
-      // Netlify keeps each response for a week, so a repeated query uses none of the daily YouTube searches. Results
-      // without durations are kept for five minutes, since asking again at once would use up those searches.
-      const lifetime = hasDetails ? 604800 : 300;
+      // Netlify keeps each response until YouTube's data is 30 days old, so a repeated query uses none of the daily
+      // YouTube searches. Results without durations are kept for five minutes, since asking again at once would use up
+      // those searches.
+      const lifetime = hasDetails
+        ? youtubeAPI.remainingLifetime(results.youtube.fetchedAt)
+        : 300;
       res.set('Cache-Control', 'public, max-age=0, must-revalidate');
       res.set(
         'Netlify-CDN-Cache-Control',

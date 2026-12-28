@@ -12,6 +12,7 @@ const axios = require('axios');
 
 // Stands in for Redis. The real client connects as soon as it is loaded, so this has to come first.
 const stored = new Map();
+const lifetimes = new Map();
 const redisPath = require.resolve('../utils/redisClient');
 require.cache[redisPath] = {
   id: redisPath,
@@ -19,7 +20,10 @@ require.cache[redisPath] = {
   loaded: true,
   exports: {
     get: async (key) => stored.get(key) ?? null,
-    setEx: async (key, ttl, value) => stored.set(key, value),
+    setEx: async (key, ttl, value) => {
+      stored.set(key, value);
+      lifetimes.set(key, ttl);
+    },
   },
 };
 
@@ -112,6 +116,34 @@ test('results without durations are kept for five minutes only', async () => {
   assert.strictEqual(
     response.headers.get('netlify-cdn-cache-control'),
     'public, durable, max-age=300'
+  );
+});
+
+test('no cache keeps results for more than 30 days after YouTube sent them', async () => {
+  const DAY = 24 * 60 * 60;
+  const start = Date.now();
+  const now = mock.method(Date, 'now', () => start);
+  mock.method(axios, 'get', answer);
+
+  const first = await request('/api/search?q=fast');
+
+  assert.strictEqual((await first.json()).youtube.fetchedAt, start);
+  assert.strictEqual(
+    first.headers.get('netlify-cdn-cache-control'),
+    `public, durable, max-age=${30 * DAY}`
+  );
+
+  // Ten days later the combined results are gone, and they are built again from the stored answer of YouTube
+  stored.delete('unifiedSearch:fast');
+  now.mock.mockImplementation(() => start + 10 * DAY * 1000);
+
+  const later = await request('/api/search?q=fast');
+
+  assert.strictEqual((await later.json()).youtube.fetchedAt, start);
+  assert.strictEqual(lifetimes.get('unifiedSearch:fast'), 20 * DAY);
+  assert.strictEqual(
+    later.headers.get('netlify-cdn-cache-control'),
+    `public, durable, max-age=${20 * DAY}`
   );
 });
 

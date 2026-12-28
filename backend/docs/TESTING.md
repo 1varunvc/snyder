@@ -55,12 +55,13 @@ Restart the server after changing an environment file.
     },
     "artists": [],
     "albums": [],
-    "playlists": []
+    "playlists": [],
+    "fetchedAt": 1798502400000
   }
 }
 ```
 
-The real response has the addresses of the images in `thumbnails`. `duration` is in seconds, and a live stream has none. The search counts as one of the 100 a day, and the request for the durations uses a separate allowance.
+The real response has the addresses of the images in `thumbnails`. `duration` is in seconds, and a live stream has none. `fetchedAt` is the time when YouTube sent the results, in milliseconds, and no cache keeps them for more than 30 days after it. The search counts as one of the 100 a day, and the request for the durations uses a separate allowance.
 
 ## Errors
 

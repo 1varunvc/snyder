@@ -21,7 +21,11 @@ import {
   track,
 } from './testHelpers';
 
+const DAY = 24 * 60 * 60 * 1000;
+
 beforeEach(() => resetPage());
+
+afterEach(() => jest.restoreAllMocks());
 
 test('a chosen song plays, and the next one follows when it ends', async () => {
   respond(
@@ -489,6 +493,20 @@ test.each([
   search('song');
 
   expect(await screen.findByText(reason)).toBeInTheDocument();
+});
+
+test('a song from stored results keeps the date of its details', async () => {
+  const fetchedAt = Date.now() - 12 * DAY;
+  respond(200, [FIRST], [], [], fetchedAt);
+  render(<App />);
+  search('song');
+
+  userEvent.click(await screen.findByRole('button', { name: /^First/ }));
+  await act(async () => {});
+  reportState(1);
+
+  const { details } = JSON.parse(window.localStorage.getItem('snyder-library'));
+  expect(details[FIRST.videoId].fetchedAt).toBe(fetchedAt);
 });
 
 test('without a connection a search says so and offers no songs', async () => {

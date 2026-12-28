@@ -78,9 +78,16 @@ class FakePlayer {
 }
 
 /**
- * Answer the requests of the app. `tracks` are the videos that still exist on YouTube.
+ * Answer the requests of the app. `tracks` are the videos that still exist on YouTube, and `fetchedAt` is when YouTube
+ * sent the results of a search.
  */
-export const respond = (status, audios = [], videos = [], tracks = []) => {
+export const respond = (
+  status,
+  audios = [],
+  videos = [],
+  tracks = [],
+  fetchedAt = Date.now()
+) => {
   global.fetch = jest.fn(async (address) => {
     const ids = new URLSearchParams(address.split('?')[1]).get('ids');
     return {
@@ -93,7 +100,7 @@ export const respond = (status, audios = [], videos = [], tracks = []) => {
                 ids.split(',').includes(videoId)
               ),
             }
-          : { youtube: { tracks: { audios, videos } } },
+          : { youtube: { tracks: { audios, videos }, fetchedAt } },
     };
   });
 };
