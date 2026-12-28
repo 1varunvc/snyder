@@ -9,6 +9,24 @@ const logger = require('../utils/logger');
 const cache = require('../utils/cache');
 const { ERROR_DEFINITIONS, ERRORS } = require('../utils/errorHandling/errors');
 
+// A search result has no duration, so the videos are requested as well. The results are still useful without it.
+async function searchYouTube(query) {
+  const apiResults = await youtubeAPI.searchVideos(query);
+  const videoIds = (apiResults.items || [])
+    .map(({ id }) => id?.videoId)
+    .filter(Boolean);
+
+  let apiDetails;
+  if (videoIds.length) {
+    try {
+      apiDetails = await youtubeAPI.getVideos(videoIds);
+    } catch (error) {
+      logger.warn(`The results have no durations: ${error.message}`);
+    }
+  }
+  return youtubeDataProcessor.processSearchResults(apiResults, apiDetails);
+}
+
 /**
  * Service to perform unified search across Spotify and YouTube integrations.
  * @param {string} query - The search query.
@@ -66,11 +84,8 @@ exports.unifiedSearch = async (query) => {
     if (config.youtube.enableYouTubeIntegration) {
       logger.debug('YouTube integration is enabled, adding YouTube search');
       searchPromises.push(
-        youtubeAPI
-          .searchVideos(query)
-          .then((apiResults) => {
-            const processedResults =
-              youtubeDataProcessor.processSearchResults(apiResults);
+        searchYouTube(query)
+          .then((processedResults) => {
             results.youtube = processedResults.youtube;
           })
           .catch((error) => {

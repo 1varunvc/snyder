@@ -107,6 +107,57 @@ test('a refusal for another reason is not reported as the daily limit', async ()
   assert.strictEqual((await request('/api/search?q=song')).status, 500);
 });
 
+test('results have a duration and an audience, except where YouTube gives none', async () => {
+  mock.method(axios, 'get', async (url) => ({
+    data: {
+      items: url.endsWith('/search')
+        ? [
+            video('a', 'Short', 'Artist'),
+            video('b', 'Long', 'Artist'),
+            video('c', 'Live', 'Artist'),
+            video('d', 'Unknown', 'Artist'),
+          ]
+        : [
+            ['a', 'PT3M7S', false],
+            ['b', 'PT1H2S', true],
+            ['c', 'P0D', false],
+          ].map(([id, duration, madeForKids]) => ({
+            id,
+            contentDetails: { duration },
+            status: { madeForKids },
+          })),
+    },
+  }));
+
+  const response = await request('/api/search?q=song');
+  const { videos } = (await response.json()).youtube.tracks;
+
+  assert.deepStrictEqual(
+    videos.map((item) => [item.title, item.duration, item.isMadeForKids]),
+    [
+      ['Short', 187, false],
+      ['Long', 3602, true],
+      ['Live', undefined, false],
+      ['Unknown', undefined, undefined],
+    ]
+  );
+});
+
+test('results are still sent when their durations cannot be fetched', async () => {
+  mock.method(axios, 'get', async (url) => {
+    if (!url.endsWith('/search')) throw new Error('Timeout');
+    return { data: { items: [video('a', 'Halo', 'Artist')] } };
+  });
+
+  const response = await request('/api/search?q=song');
+
+  assert.strictEqual(response.status, 200);
+  assert.strictEqual(
+    (await response.json()).youtube.tracks.videos[0].title,
+    'Halo'
+  );
+});
+
 test('a search without words is refused before it reaches YouTube', async () => {
   const get = mock.method(axios, 'get', async () => ({ data: { items: [] } }));
 

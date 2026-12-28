@@ -84,9 +84,13 @@ exports.searchVideos = async (query) => {
   }
 };
 
-// The answer is not cached, since the visitor's browser asks for it to replace details that are too old to keep
+// This does not count as a search. The answer is not cached, since a visitor's browser asks for it to replace details
+// that are too old to keep, and the search caches its own.
 exports.getVideos = (videoIds) =>
-  fetchYouTubeData('videos', { id: videoIds.join(','), part: 'snippet' });
+  fetchYouTubeData('videos', {
+    id: videoIds.join(','),
+    part: 'snippet,contentDetails,status',
+  });
 
 exports.getVideoDetails = async (videoId) => {
   const cacheKey = `youtube:videoDetails:${videoId}`;

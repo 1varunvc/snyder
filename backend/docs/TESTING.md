@@ -46,6 +46,8 @@ Restart the server after changing an environment file.
           "videoYear": 2018,
           "thumbnails": {},
           "channelTitle": "ImagineDragonsVEVO",
+          "duration": 190,
+          "isMadeForKids": false,
           "description": "The description of the video"
         }
       ],
@@ -58,7 +60,7 @@ Restart the server after changing an environment file.
 }
 ```
 
-The real response has the addresses of the images in `thumbnails`.
+The real response has the addresses of the images in `thumbnails`. `duration` is in seconds, and a live stream has none. The search counts as one of the 100 a day, and the request for the durations uses a separate allowance.
 
 ## Errors
 
