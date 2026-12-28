@@ -2,7 +2,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import ArchiveNotice from './components/ArchiveNotice';
+import ErrorPage from './components/ErrorPage';
 import Footer from './components/Footer';
+import HeaderLogo from './components/HeaderLogo';
+import Home from './components/Home';
 import Icon from './components/Icon';
 import Library from './components/Library';
 import LibraryList from './components/LibraryList';
@@ -12,9 +15,11 @@ import PageLink from './components/PageLink';
 import Results from './components/Results';
 import SearchBar from './components/SearchBar';
 import SharedPlaylist from './components/SharedPlaylist';
-import { LibraryProvider } from './context/LibraryContext';
+import SkipLink from './components/SkipLink';
+import { LibraryProvider, useLibrary } from './context/LibraryContext';
 import { QueueProvider, useQueue } from './context/QueueContext';
 import { ToastProvider } from './context/ToastContext';
+import { nameOf } from './library/libraryReducer';
 import { readPlaylistLink } from './library/playlistLink';
 import './App.css';
 
@@ -33,7 +38,8 @@ function Page() {
   const [attempt, setAttempt] = useState(0);
   const [answers] = useState(() => new Map());
   const headingRef = useRef(null);
-  const { tracks } = useQueue();
+  const { tracks, index, isPlaying } = useQueue();
+  const { library } = useLibrary();
 
   useEffect(() => {
     const handlePopState = () => setPage(readPage());
@@ -68,6 +74,22 @@ function Page() {
   };
 
   const { query, list, shared } = page;
+  const isHome = !shared && list === null && !query;
+  const isReturning =
+    library.favorites.length +
+      library.recent.length +
+      library.playlists.length >
+    0;
+
+  // The browser history and a bookmark need the name of the page, and a tab in the background needs the song
+  const listName = list ? nameOf(library, list) : 'Library';
+  const pageName =
+    shared?.name || (list === null ? query : listName) || 'Snyder';
+  const title = isPlaying && tracks[index] ? tracks[index].title : pageName;
+  useEffect(() => {
+    document.title = title === 'Snyder' ? title : `${title} | Snyder`;
+  }, [title]);
+
   const navigation = { headingRef, onNavigate: goTo };
   let content = null;
 
@@ -88,20 +110,23 @@ function Page() {
           query={query}
           attempt={attempt}
           answers={answers}
+          onRetry={() => goTo(window.location.href)}
         />
       </>
     );
+  } else if (isReturning) {
+    content = <Home {...navigation} />;
   }
 
   return (
     <div className={tracks.length ? 'page hasPlayer' : 'page'}>
+      <SkipLink to="main">Skip to the page</SkipLink>
+      {tracks.length > 0 && <SkipLink to="player">Skip to the player</SkipLink>}
       <div className="content">
         {content ? (
           <>
-            <header className="header">
-              <PageLink to="/" onNavigate={goTo} className="logoLink">
-                <Logo isCompact />
-              </PageLink>
+            <header className={isHome ? 'header isHome' : 'header'}>
+              <HeaderLogo onNavigate={goTo} />
               <SearchBar query={query} onSearch={search} />
               <PageLink
                 to="/?library"
@@ -114,17 +139,23 @@ function Page() {
               </PageLink>
             </header>
             {/* A new key lets every page ease in */}
-            <main className="results" key={shared?.name || list || query}>
+            <main
+              id="main"
+              className="results"
+              tabIndex={-1}
+              key={shared?.name || list || query}
+            >
               {content}
             </main>
           </>
         ) : (
-          <main className="home">
+          <main id="main" className="home" tabIndex={-1}>
             <h1 ref={headingRef} tabIndex={-1}>
               <Logo isAnimated />
             </h1>
             <SearchBar query="" onSearch={search} />
-            <PageLink to="/?library" onNavigate={goTo} className="libraryLink">
+            <PageLink to="/?library" onNavigate={goTo} className="button">
+              <Icon name="library" />
               Library
             </PageLink>
             <ArchiveNotice />
@@ -139,12 +170,14 @@ function Page() {
 
 export default function App() {
   return (
-    <LibraryProvider>
-      <QueueProvider>
-        <ToastProvider>
-          <Page />
-        </ToastProvider>
-      </QueueProvider>
-    </LibraryProvider>
+    <ErrorPage>
+      <LibraryProvider>
+        <QueueProvider>
+          <ToastProvider>
+            <Page />
+          </ToastProvider>
+        </QueueProvider>
+      </LibraryProvider>
+    </ErrorPage>
   );
 }
