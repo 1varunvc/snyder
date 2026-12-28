@@ -13,7 +13,7 @@
 </div>
 
 > [!NOTE]
-> Snyder has served its purpose and is complete. For a music app that is still growing, see [Metrolist](https://github.com/MetrolistGroup/Metrolist), an open-source app for Android, iOS, and desktop, made by enthusiasts.
+> The project is archived and may not receive further updates. For a complete experience, consider exploring options like '[Metrolist](https://github.com/MetrolistGroup/Metrolist).'
 
 ## The Story
 

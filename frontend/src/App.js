@@ -1,6 +1,7 @@
 // App.js
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import ArchiveNotice from './components/ArchiveNotice';
 import Footer from './components/Footer';
 import Icon from './components/Icon';
 import Library from './components/Library';
@@ -126,13 +127,7 @@ function Page() {
             <PageLink to="/?library" onNavigate={goTo} className="libraryLink">
               Library
             </PageLink>
-            <p className="successor">
-              Snyder is complete. For a music app that is still growing, try{' '}
-              <a href="https://github.com/MetrolistGroup/Metrolist">
-                Metrolist
-              </a>
-              , made by enthusiasts for Android, iOS, and desktop.
-            </p>
+            <ArchiveNotice />
           </main>
         )}
         <Footer />
