@@ -111,13 +111,13 @@ h2 {
   color: var(--muted);
   font-size: 0.8rem;
   line-height: 1.6;
-  margin: 3rem 0 0;
-  max-width: 28rem;
+  margin: 0.75rem 0 0;
   text-wrap: pretty;
+  width: 100%;
 }
 
 .successor a {
-  color: #fff;
+  color: inherit;
 }
 
 /* Buttons. The main action of a page is white, and an action that is rarely needed is only text. */
@@ -371,7 +371,7 @@ h2 {
   margin-top: 1.25rem;
 }
 
-.home .successor {
+.home + .footer .successor {
   text-align: center;
   text-wrap: balance;
 }
@@ -1130,7 +1130,7 @@ h2 {
   padding-block: 1.5rem 4rem;
 }
 
-.footer a {
+.footer > a {
   color: var(--muted);
   display: inline-flex;
   align-items: center;

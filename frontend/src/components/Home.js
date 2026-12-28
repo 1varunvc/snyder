@@ -3,7 +3,6 @@ import { useLibrary } from '../context/LibraryContext';
 import { useQueue } from '../context/QueueContext';
 import { tracksOf } from '../library/libraryStorage';
 import useHeldOrder from '../useHeldOrder';
-import ArchiveNotice from './ArchiveNotice';
 import ContinueRow from './ContinueRow';
 import ListTiles from './ListTiles';
 import RemovedNotice from './RemovedNotice';
@@ -58,7 +57,6 @@ export default function Home({ headingRef, onNavigate }) {
         <h2>Your Lists</h2>
         <ListTiles lists={lists} onNavigate={onNavigate} />
       </section>
-      <ArchiveNotice />
     </>
   );
 }

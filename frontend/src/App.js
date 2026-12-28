@@ -1,7 +1,6 @@
 // App.js
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import ArchiveNotice from './components/ArchiveNotice';
 import ErrorPage from './components/ErrorPage';
 import Footer from './components/Footer';
 import HeaderLogo from './components/HeaderLogo';
@@ -158,10 +157,9 @@ function Page() {
               <Icon name="library" />
               Library
             </PageLink>
-            <ArchiveNotice />
           </main>
         )}
-        <Footer />
+        <Footer hasNotice={isHome} />
       </div>
       {tracks.length > 0 && <NowPlaying />}
     </div>
