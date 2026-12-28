@@ -31,10 +31,15 @@ exports.search = async (req, res, next) => {
       throw new AppError(results.youtube.errorCode);
     }
 
-    // Netlify keeps each response for a week, so a repeated query uses none of the daily YouTube searches
-    res.set('Cache-Control', 'public, max-age=0, must-revalidate');
-    res.set('Netlify-CDN-Cache-Control', 'public, durable, max-age=604800');
-    res.set('Netlify-Vary', 'query=q');
+    if (results.spotify.errorCode === ERRORS.SPOTIFY_FETCH_FAILED) {
+      // Half of the results are missing, so the next request has to try again
+      res.set('Cache-Control', 'no-store');
+    } else {
+      // Netlify keeps each response for a week, so a repeated query uses none of the daily YouTube searches
+      res.set('Cache-Control', 'public, max-age=0, must-revalidate');
+      res.set('Netlify-CDN-Cache-Control', 'public, durable, max-age=604800');
+      res.set('Netlify-Vary', 'query=q');
+    }
 
     // If YouTube search was successful, send the results
     res.status(200).json(results);
