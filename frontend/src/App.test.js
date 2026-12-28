@@ -21,7 +21,8 @@ import {
   track,
 } from './testHelpers';
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 beforeEach(() => resetPage());
 
@@ -493,6 +494,23 @@ test.each([
   search('song');
 
   expect(await screen.findByText(reason)).toBeInTheDocument();
+});
+
+test.each([
+  [0, undefined],
+  [2 * HOUR, 'These are stored results from earlier today.'],
+  [DAY, 'These are stored results from yesterday.'],
+  [12 * DAY, 'These are stored results from 12 days ago.'],
+])('stored results say when they are from (%i ms)', async (age, note) => {
+  const noon = new Date(2026, 5, 20, 12).getTime();
+  jest.spyOn(Date, 'now').mockReturnValue(noon);
+  respond(200, [FIRST], [], [], noon - age);
+  render(<App />);
+
+  search('song');
+  await screen.findByRole('button', { name: /^First/ });
+
+  expect(screen.queryByText(/stored results/)?.textContent).toBe(note);
 });
 
 test('a song from stored results keeps the date of its details', async () => {

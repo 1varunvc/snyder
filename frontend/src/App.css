@@ -103,6 +103,12 @@ h2 {
 }
 
 /* An empty status stays in the page, or a screen reader would miss its first message */
+.storedNote {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin: 1rem 0 0;
+}
+
 .notice:empty {
   margin: 0;
 }

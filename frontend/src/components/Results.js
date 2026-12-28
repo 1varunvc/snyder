@@ -10,6 +10,8 @@ import TrackSkeletons from './TrackSkeletons';
 import YouTubeLogo from './YouTubeLogo';
 
 const FALLBACK_LIMIT = 10;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 // The backend answers 429 to too many requests at once, and 503 after the 100 searches of a day
 const describeFailure = ({ status, isOffline }) => {
@@ -24,6 +26,21 @@ const describeFailure = ({ status, isOffline }) => {
   }
   return 'Search is not available right now. These songs still play.';
 };
+
+/**
+ * Say when stored results are from. Those of the last hour count as new, since the clock of a visitor can be wrong.
+ */
+function describeAge(fetchedAt) {
+  if (!(Date.now() - fetchedAt > HOUR)) return null;
+
+  const midnight = (time) => new Date(time).setHours(0, 0, 0, 0);
+  const days = Math.round((midnight(Date.now()) - midnight(fetchedAt)) / DAY);
+  const day = new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(
+    -days,
+    'day'
+  );
+  return `These are stored results from ${days ? day : 'earlier today'}.`;
+}
 
 /**
  * Songs to offer when search does not work. Without a connection nothing can play.
@@ -72,8 +89,9 @@ export default function Results({ query, attempt, answers, onRetry }) {
     };
   }, [query, key, attempt, answers]);
 
-  const { status, error = {}, songs = [], videos = [] } = search;
+  const { status, error = {}, songs = [], videos = [], fetchedAt } = search;
   const count = songs.length + videos.length;
+  const age = count ? describeAge(fetchedAt) : null;
 
   useEffect(() => {
     if (count) rememberSearch(query);
@@ -110,6 +128,7 @@ export default function Results({ query, attempt, answers, onRetry }) {
         </button>
       )}
       {status === 'loading' && <TrackSkeletons />}
+      {age && <p className="storedNote">{age}</p>}
       {sections.length > 0 && <YouTubeLogo />}
       {sections.map(({ heading, tracks }) => (
         <section key={heading}>
