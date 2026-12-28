@@ -217,7 +217,7 @@ h2 {
   height: 2.75rem;
 }
 
-.iconButton:active:not(:disabled) {
+.iconButton:active:not(:disabled, [aria-disabled='true']) {
   background-color: var(--control);
   color: #fff;
 }
@@ -597,7 +597,7 @@ h2 {
 }
 
 .cover img,
-.covers img,
+.songCover img,
 .continue img,
 .tileCover {
   background-color: var(--surface);
@@ -720,31 +720,82 @@ h2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.covers button {
+.songCover {
   display: block;
   text-align: left;
   width: 100%;
 }
 
-.covers img {
+.songCover img {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
 }
 
-.covers .trackTitle {
+.songCover .trackTitle {
   font-size: 0.85rem;
   margin-top: 0.5rem;
 }
 
-.covers [aria-current] img {
+.songCover[aria-current] img {
   outline: 2px solid #fff;
 }
 
 /* Two rows are enough on a phone, where the lists follow */
 .covers li:nth-child(n + 5) {
   display: none;
+}
+
+/* A row of songs that moves sideways. The last picture is cut, which shows that there are more. */
+.songRow {
+  --cards: 2.4;
+  --gap: 0.75rem;
+}
+
+.rowHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 2.5rem 0 0.75rem;
+}
+
+.rowHeader h2 {
+  flex: 1;
+  margin: 0;
+}
+
+/* A finger moves the row itself, and a narrow window has a thin scrollbar for the mouse */
+.rowButtons {
+  display: none;
+  margin-right: -0.75rem;
+}
+
+.rowButtons [aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* The row reaches the edges of a phone. The space above and below is for the outline of a picture. */
+.songRow ul {
+  display: grid;
+  grid-auto-columns: calc(
+    (100% - (var(--cards) - 1) * var(--gap)) / var(--cards)
+  );
+  grid-auto-flow: column;
+  gap: var(--gap);
+  list-style: none;
+  margin: 0 calc(-1 * var(--gutter));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 3px var(--gutter);
+  scroll-padding-inline: var(--gutter);
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.songRow li {
+  scroll-snap-align: start;
 }
 
 .tile {
@@ -1186,7 +1237,7 @@ h2 {
     text-decoration: underline;
   }
 
-  .iconButton:hover:not(:disabled) {
+  .iconButton:hover:not(:disabled, [aria-disabled='true']) {
     color: #fff;
   }
 
@@ -1211,7 +1262,7 @@ h2 {
     opacity: 1;
   }
 
-  .covers button:hover img,
+  .songCover:hover img,
   .tile > a:hover .tileCover {
     outline-color: #fff;
   }
@@ -1307,8 +1358,24 @@ h2 {
     display: block;
   }
 
+  .songRow {
+    --cards: 3.4;
+  }
+
   .youtubeLogo img {
     height: 24px;
+  }
+}
+
+@media (pointer: fine) {
+  @container content (min-width: 30rem) {
+    .rowButtons {
+      display: flex;
+    }
+
+    .songRow ul {
+      scrollbar-width: none;
+    }
   }
 }
 
@@ -1364,6 +1431,17 @@ h2 {
 
   .covers {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .songRow {
+    --cards: 6;
+    --gap: 1rem;
+  }
+
+  .songRow ul {
+    margin-inline: -3px;
+    padding-inline: 3px;
+    scroll-padding-inline: 3px;
   }
 
   .covers,
@@ -1528,6 +1606,10 @@ h2 {
 
 /* Everything stays still for visitors who turn off motion */
 @media (prefers-reduced-motion: no-preference) {
+  .songRow ul {
+    scroll-behavior: smooth;
+  }
+
   .results,
   .saveMenu,
   .toast,

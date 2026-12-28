@@ -82,7 +82,11 @@ test('songs are still offered when search is unavailable', async () => {
   expect(
     screen.getByRole('heading', { name: 'Songs to Try' })
   ).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /^Believer/ })).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', {
+      name: new RegExp(`^${handPicked[0].title}`),
+    })
+  ).toBeInTheDocument();
 });
 
 test('a long list opens with the focus on the first new song', async () => {
@@ -132,6 +136,23 @@ test('the search bar of the home page suggests one of the songs, and an empty se
   search('song');
   await screen.findByRole('button', { name: /^First/ });
   expect(field().placeholder).toBe('Song or artist');
+});
+
+test('the songs to try have another order each time the page is loaded', () => {
+  const load = (random) => {
+    let songs;
+    jest.spyOn(Math, 'random').mockReturnValue(random);
+    jest.isolateModules(() => {
+      songs = require('./data/handPicked').default;
+    });
+    return songs.map(({ videoId }) => videoId);
+  };
+
+  const first = load(0);
+  const second = load(0.5);
+
+  expect(second).not.toEqual(first);
+  expect([...second].sort()).toEqual([...first].sort());
 });
 
 test('the songs to try are all different and have the shape of a video', () => {

@@ -1,4 +1,5 @@
 // data/handPicked.js
+import shuffled from '../shuffled';
 
 // Titles longer than this are cut off in the search bar on a screen that is 320 pixels wide
 const HINT_LENGTH = 8;
@@ -49,18 +50,21 @@ const SONGS = [
 ];
 
 /**
- * Songs to play when search is unavailable, in the same shape as the search results. Each is by a different artist.
+ * Songs to suggest, in the same shape as the search results. Each is by a different artist. The order is random and
+ * stays the same until the page is loaded again, so a visitor finds a song where it was.
  */
-const handPicked = SONGS.map(([videoId, title, channelTitle, videoYear]) => ({
-  videoId,
-  title,
-  channelTitle,
-  videoYear,
-  isMadeForKids: false,
-  thumbnails: {
-    medium: { url: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` },
-  },
-}));
+const handPicked = shuffled(SONGS).map(
+  ([videoId, title, channelTitle, videoYear]) => ({
+    videoId,
+    title,
+    channelTitle,
+    videoYear,
+    isMadeForKids: false,
+    thumbnails: {
+      medium: { url: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` },
+    },
+  })
+);
 
 export default handPicked;
 
