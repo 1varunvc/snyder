@@ -610,6 +610,31 @@ test('a visitor with songs finds them on the home page, in an order that stays',
   expect(names()).toEqual(['Old a', 'Old b']);
 });
 
+test('only a returning visitor finds songs to try on the home page, without the ones they know', async () => {
+  const { unmount } = render(<App />);
+  const names = () =>
+    [...document.querySelectorAll('.songRow .trackTitle')].map(
+      (title) => title.textContent
+    );
+  expect(names()).toEqual([]);
+  unmount();
+
+  const [known, ...others] = handPicked;
+  saveVisit(1, { recent: [ONE], favorites: [known.videoId] });
+  respond(200, [], [], [known]);
+  render(<App />);
+  const row = others.map(({ title }) => title);
+  expect(names()).toEqual(row);
+
+  userEvent.click(document.querySelectorAll('.songRow .songCover')[1]);
+  await act(async () => {});
+  reportState(1);
+
+  expect(player.played).toEqual([others[1].videoId]);
+  expect(loadLibrary().recent).toEqual([others[1].videoId, ONE]);
+  expect(names()).toEqual(row);
+});
+
 test('the search bar finds saved songs while the visitor types', async () => {
   saveVisit(1, { favorites: [ONE, TWO] });
   render(<App />);

@@ -1,12 +1,15 @@
 // components/Home.js
+import { useState } from 'react';
 import { useLibrary } from '../context/LibraryContext';
 import { useQueue } from '../context/QueueContext';
+import handPicked from '../data/handPicked';
 import { tracksOf } from '../library/libraryStorage';
 import useHeldOrder from '../useHeldOrder';
 import ContinueRow from './ContinueRow';
 import ListTiles from './ListTiles';
 import RemovedNotice from './RemovedNotice';
-import SongTitle from './SongTitle';
+import SongCover from './SongCover';
+import SongRow from './SongRow';
 import YouTubeLogo from './YouTubeLogo';
 
 const RECENT_LIMIT = 6;
@@ -20,6 +23,16 @@ export default function Home({ headingRef, onNavigate }) {
   const recentIds = useHeldOrder(library.recent);
   const recent = tracksOf(library, recentIds, hasFailed);
   const playingId = queued[index]?.videoId;
+
+  // Songs that the visitor knows from here are left out. One that starts now stays, so that the row does not move.
+  const [others] = useState(() => {
+    const known = new Set([
+      ...library.recent,
+      ...library.favorites,
+      ...library.playlists.flatMap(({ videoIds }) => videoIds),
+    ]);
+    return handPicked.filter(({ videoId }) => !known.has(videoId));
+  });
 
   const lists = ['favorites', ...library.playlists.map(({ id }) => id)];
 
@@ -38,16 +51,11 @@ export default function Home({ headingRef, onNavigate }) {
           <ul className="covers">
             {recent.slice(0, RECENT_LIMIT).map((track, i) => (
               <li key={track.videoId}>
-                <button
-                  type="button"
-                  aria-current={track.videoId === playingId || undefined}
+                <SongCover
+                  track={track}
+                  isCurrent={track.videoId === playingId}
                   onClick={() => choose(recent, i)}
-                >
-                  <img src={track.thumbnails.medium.url} alt="" />
-                  <span className="trackTitle">
-                    <SongTitle track={track} />
-                  </span>
-                </button>
+                />
               </li>
             ))}
           </ul>
@@ -57,6 +65,7 @@ export default function Home({ headingRef, onNavigate }) {
         <h2>Your Lists</h2>
         <ListTiles lists={lists} onNavigate={onNavigate} />
       </section>
+      {others.length > 0 && <SongRow heading="Songs to Try" tracks={others} />}
     </>
   );
 }
