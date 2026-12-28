@@ -24,7 +24,7 @@ const describeFailure = ({ status, isOffline }) => {
   if (status === 503) {
     return "Today's 100 new searches are used up. They return at midnight Pacific Time. In the meantime, these songs still play.";
   }
-  return 'Search is not available right now. These songs still play.';
+  return 'YouTube is not answering searches from Snyder right now. These songs still play.';
 };
 
 /**

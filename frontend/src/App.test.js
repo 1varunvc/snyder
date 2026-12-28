@@ -486,7 +486,7 @@ test('a song that is chosen while the player is blocked starts at its beginning'
 
 test.each([
   [429, /a lot of searches in a short time/],
-  [500, /not available right now/],
+  [500, /not answering searches/],
 ])('a failed search says why (%i)', async (status, reason) => {
   respond(status);
   render(<App />);
