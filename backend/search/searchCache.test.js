@@ -96,6 +96,25 @@ test('results without the part from Spotify are stored neither in Redis nor by N
   assert.strictEqual(response.headers.get('cache-control'), 'no-store');
 });
 
+test('results without durations are kept for five minutes only', async () => {
+  mock.method(axios, 'get', (url) =>
+    url.endsWith('/videos') ? fail() : answer(url)
+  );
+
+  const response = await request('/api/search?q=fast');
+
+  assert.strictEqual(response.status, 200);
+  assert.deepStrictEqual(Object.keys(await response.json()).sort(), [
+    'spotify',
+    'youtube',
+  ]);
+  assert.strictEqual(stored.has('unifiedSearch:fast'), false);
+  assert.strictEqual(
+    response.headers.get('netlify-cdn-cache-control'),
+    'public, durable, max-age=300'
+  );
+});
+
 test('the answer that YouTube is switched off is not stored', async () => {
   config.youtube.enableYouTubeIntegration = false;
 
