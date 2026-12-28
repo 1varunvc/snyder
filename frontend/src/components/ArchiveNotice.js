@@ -4,13 +4,13 @@
 export default function ArchiveNotice() {
   return (
     <p className="successor">
-      The project is archived and may not receive further updates. Review the{' '}
+      This project is archived. Have an idea?{' '}
       <a
-        href="https://github.com/1varunvc/snyder"
+        href="https://www.linkedin.com/in/varunchawla247/"
         target="_blank"
         rel="noopener noreferrer"
       >
-        source code
+        Message me
       </a>
       , or explore{' '}
       <a

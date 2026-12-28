@@ -1,21 +1,19 @@
 // components/Footer.js
 import ArchiveNotice from './ArchiveNotice';
 
-const PROJECTS = [
+const LINKS = [
   ['GitHub', 'https://github.com/1varunvc/snyder'],
   ['Metrolist', 'https://github.com/MetrolistGroup/Metrolist'],
-];
-const OTHERS = [
   ['One Music', 'https://one-music-varun.netlify.app'],
   ['Privacy', '/privacy.html'],
   ['YouTube Terms of Service', 'https://www.youtube.com/t/terms'],
 ];
 
 /**
- * The links at the end of every page. The archive notice links the two projects itself, so they are not listed with it.
+ * The links at the end of every page. The archive notice links Metrolist itself, so it is not listed with it.
  */
 export default function Footer({ hasNotice }) {
-  const links = hasNotice ? OTHERS : [...PROJECTS, ...OTHERS];
+  const links = LINKS.filter(([name]) => !hasNotice || name !== 'Metrolist');
 
   return (
     <footer className="footer">

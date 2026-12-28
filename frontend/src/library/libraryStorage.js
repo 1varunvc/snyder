@@ -108,7 +108,7 @@ export function tracksOf({ details }, videoIds, hasFailed = false) {
  * Find saved songs by the words in their title or the name of their channel.
  * @param {object} library - The library.
  * @param {string} text - The words. All of them have to match.
- * @param {number} limit - How many songs to return at most.
+ * @param {number} [limit] - How many songs to return at most.
  * @returns {object[]} The tracks.
  */
 export function findSaved(library, text, limit) {

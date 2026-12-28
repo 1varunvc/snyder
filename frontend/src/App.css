@@ -109,6 +109,23 @@ h2 {
   margin: 1rem 0 0;
 }
 
+.storedNote + .searches {
+  margin-top: 0.75rem;
+}
+
+.searches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.searches li {
+  max-width: 100%;
+}
+
 .notice:empty {
   margin: 0;
 }
@@ -511,7 +528,8 @@ h2 {
   margin-top: 1.5rem;
 }
 
-.storage .quietButton {
+.storage .quietButton,
+.trackList + .quietButton {
   padding-left: 0;
 }
 

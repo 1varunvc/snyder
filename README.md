@@ -13,7 +13,7 @@
 </div>
 
 > [!NOTE]
-> The project is archived and may not receive further updates. Review the [source code](https://github.com/1varunvc/snyder), or explore [Metrolist](https://github.com/MetrolistGroup/Metrolist#readme).
+> This project is archived. Have an idea? [Message me](https://www.linkedin.com/in/varunchawla247/), or explore [Metrolist](https://github.com/MetrolistGroup/Metrolist#readme).
 
 ## The Story
 
@@ -30,14 +30,14 @@ Spotify was part of the original idea, with both services in one search. It now 
 - A track that is added to the queue plays next, and stays there when another song is chosen. The queue can be cleared, repeated, and played out of order.
 - The music keeps playing during a new search.
 - The home page shows the recently played songs and the lists of a returning visitor. "Continue" goes on with the last queue, in the song and at the position where it stopped.
-- The search bar offers recent searches, and finds saved songs while the visitor types.
+- The search bar of the home page suggests a song. It offers recent searches, and finds saved songs while the visitor types.
 - Songs can be saved as favorites or in playlists, and the last 50 played songs are listed as well. No account is needed.
 - A playlist can be shuffled, renamed, put in a new order, and shared with a link that opens it in any browser. A removed song can be brought back with "Undo".
 - A backup file keeps the favorites and the playlists, and restores them in any browser.
 - Phones and computers can install Snyder, so that it opens in its own window with its own icon.
 - The address contains the query, so a search can be shared or bookmarked. Going back to a search shows its results at once.
 - The layout adapts to phones, tablets, and desktops. Everything works with a keyboard, where "/" goes to the search bar and the space bar pauses the music. All motion stops for visitors who turn it off.
-- When YouTube search is unavailable, the page says why and offers saved or recently played songs. A new visitor gets six songs to try.
+- When YouTube search is unavailable, the page says why and offers the last searches, whose results may still be stored, and every song the visitor has played or saved. Below them are 40 well-known songs, which a new visitor gets as well.
 
 ## Screenshots
 

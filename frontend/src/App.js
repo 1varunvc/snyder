@@ -18,6 +18,7 @@ import SkipLink from './components/SkipLink';
 import { LibraryProvider, useLibrary } from './context/LibraryContext';
 import { QueueProvider, useQueue } from './context/QueueContext';
 import { ToastProvider } from './context/ToastContext';
+import { pickHint } from './data/handPicked';
 import { nameOf } from './library/libraryReducer';
 import { readPlaylistLink } from './library/playlistLink';
 import './App.css';
@@ -36,6 +37,7 @@ function Page() {
   const [page, setPage] = useState(readPage);
   const [attempt, setAttempt] = useState(0);
   const [answers] = useState(() => new Map());
+  const [homeHint] = useState(pickHint);
   const headingRef = useRef(null);
   const { tracks, index, isPlaying } = useQueue();
   const { library } = useLibrary();
@@ -110,6 +112,7 @@ function Page() {
           attempt={attempt}
           answers={answers}
           onRetry={() => goTo(window.location.href)}
+          onNavigate={goTo}
         />
       </>
     );
@@ -126,7 +129,11 @@ function Page() {
           <>
             <header className={isHome ? 'header isHome' : 'header'}>
               <HeaderLogo onNavigate={goTo} />
-              <SearchBar query={query} onSearch={search} />
+              <SearchBar
+                query={query}
+                onSearch={search}
+                hint={isHome ? homeHint : undefined}
+              />
               <PageLink
                 to="/?library"
                 onNavigate={goTo}
@@ -152,7 +159,7 @@ function Page() {
             <h1 ref={headingRef} tabIndex={-1}>
               <Logo isAnimated />
             </h1>
-            <SearchBar query="" onSearch={search} />
+            <SearchBar query="" onSearch={search} hint={homeHint} />
             <PageLink to="/?library" onNavigate={goTo} className="button">
               <Icon name="library" />
               Library

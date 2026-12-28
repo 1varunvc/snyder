@@ -9,8 +9,9 @@ import SongTitle from './SongTitle';
 
 /**
  * A list of tracks. Choosing one plays it and queues the tracks below it.
+ * @param {number} [limit] - How many to show. The others are queued all the same.
  */
-export default function TrackList({ tracks }) {
+export default function TrackList({ tracks, limit }) {
   const { tracks: queued, index, choose, isPlaying } = useQueue();
   const { library } = useLibrary();
   const [openId, setOpenId] = useState(null);
@@ -37,7 +38,7 @@ export default function TrackList({ tracks }) {
 
   return (
     <ul className="trackList" ref={listRef} tabIndex={-1}>
-      {tracks.map((track, i) => {
+      {tracks.slice(0, limit).map((track, i) => {
         const isOpen = track.videoId === openId;
         const isCurrent = track.videoId === playingId;
         const isSaved = saved.has(track.videoId);
