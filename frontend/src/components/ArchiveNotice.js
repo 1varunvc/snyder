@@ -4,17 +4,23 @@
 export default function ArchiveNotice() {
   return (
     <p className="successor">
-      The project is archived and may not receive further updates. For a
-      complete experience, consider exploring options like &apos;
+      The project is archived and may not receive further updates. Review the{' '}
       <a
-        href="https://github.com/MetrolistGroup/Metrolist"
+        href="https://github.com/1varunvc/snyder"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        source code
+      </a>
+      , or explore{' '}
+      <a
+        href="https://github.com/MetrolistGroup/Metrolist#readme"
         target="_blank"
         rel="noopener noreferrer"
       >
         Metrolist
-        <span className="visuallyHidden"> (opens in a new tab)</span>
       </a>
-      .&apos;
+      .
     </p>
   );
 }

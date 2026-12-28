@@ -13,7 +13,7 @@
 </div>
 
 > [!NOTE]
-> The project is archived and may not receive further updates. For a complete experience, consider exploring options like '[Metrolist](https://github.com/MetrolistGroup/Metrolist).'
+> The project is archived and may not receive further updates. Review the [source code](https://github.com/1varunvc/snyder), or explore [Metrolist](https://github.com/MetrolistGroup/Metrolist#readme).
 
 ## The Story
 

@@ -375,6 +375,26 @@ test.each([
   }
 );
 
+test('the notice is in the footer of the home page, and no address is there twice', async () => {
+  respond(200, [FIRST]);
+  render(<App />);
+  const footer = screen.getByRole('contentinfo');
+  const addresses = () =>
+    within(footer)
+      .getAllByRole('link')
+      .map(({ href }) => href.split('#')[0]);
+
+  expect(within(footer).getByText(/The project is archived/)).toBeVisible();
+  expect(new Set(addresses()).size).toBe(addresses().length);
+
+  search('song');
+  await screen.findByRole('button', { name: /^First/ });
+
+  expect(within(footer).queryByText(/The project is archived/)).toBeNull();
+  expect(addresses()).toContain('https://github.com/1varunvc/snyder');
+  expect(addresses()).toContain('https://github.com/MetrolistGroup/Metrolist');
+});
+
 test('the queue moves between a normal video and one that is made for kids', async () => {
   await playFirst(FIRST, { ...SECOND, isMadeForKids: true }, THIRD);
 
