@@ -10,6 +10,15 @@ const { ERRORS } = require('../utils/errorHandling/errors');
 
 const CACHE_TTL = 30 * 24 * 60 * 60; // 30 days in seconds
 
+/**
+ * YouTube allows an app to keep its data for 30 days. Results pass through more than one cache, so each of them may
+ * only use what is left of that time.
+ * @param {number} fetchedAt - When YouTube sent the data, in milliseconds.
+ * @returns {number} The seconds that are left.
+ */
+exports.remainingLifetime = (fetchedAt) =>
+  Math.max(0, CACHE_TTL - Math.ceil((Date.now() - fetchedAt) / 1000));
+
 // This runs after a look into the cache, so stored results are served even when the integration is off
 function requireIntegration() {
   if (!config.youtube.enableYouTubeIntegration) {
@@ -65,7 +74,7 @@ exports.searchVideos = async (query) => {
       return cachedData;
     }
 
-    const results = await fetchYouTubeData('search', {
+    const answer = await fetchYouTubeData('search', {
       q: query,
       part: 'snippet',
       type: 'video',
@@ -73,6 +82,7 @@ exports.searchVideos = async (query) => {
       videoEmbeddable: true,
       maxResults: 30,
     });
+    const results = { ...answer, fetchedAt: Date.now() };
 
     // Cache the data
     await cache.set(cacheKey, results, CACHE_TTL);

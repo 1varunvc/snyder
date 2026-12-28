@@ -334,7 +334,7 @@ test('shuffle plays every song of a list once', async () => {
 });
 
 test('saved songs still play when their names can never be loaded again', async () => {
-  saveVisit(24, { favorites: [ONE, TWO] });
+  saveVisit(31, { favorites: [ONE, TWO] });
   respond(503);
   window.history.replaceState(null, '', '/?library=favorites');
   render(<App />);
@@ -538,10 +538,10 @@ test('the saved queue drops songs whose details are too old to keep', () => {
       })
     );
 
-  save(1, 24);
+  save(29, 31);
   expect(loadQueue().tracks.map(({ videoId }) => videoId)).toEqual([ONE]);
 
-  save(24, 1);
+  save(31, 1);
   expect(loadQueue()).toBeNull();
   expect(window.localStorage.getItem('snyder-queue')).toBeNull();
 });

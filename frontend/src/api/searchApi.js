@@ -14,22 +14,25 @@ async function getJson(address) {
 }
 
 // The library needs to know how old the details of a track are
-const withDate = (tracks) => {
-  const fetchedAt = Date.now();
-  return tracks.map((track) => ({ ...track, fetchedAt }));
-};
+const withDate = (tracks, fetchedAt) =>
+  tracks.map((track) => ({ ...track, fetchedAt }));
 
 /**
  * Search for music through the backend.
  * @param {string} query - The search query.
- * @returns {Promise<{songs: object[], videos: object[]}>} The search results.
+ * @returns {Promise<{songs: object[], videos: object[], fetchedAt: number}>} The search results, and when YouTube sent
+ * them. Stored results can be up to 30 days old.
  */
 export async function searchMusic(query) {
   const { youtube } = await getJson(
     `/api/search?q=${encodeURIComponent(normalizeQuery(query))}`
   );
-  const { audios, videos } = youtube.tracks;
-  return { songs: withDate(audios), videos: withDate(videos) };
+  const { tracks, fetchedAt } = youtube;
+  return {
+    songs: withDate(tracks.audios, fetchedAt),
+    videos: withDate(tracks.videos, fetchedAt),
+    fetchedAt,
+  };
 }
 
 /**
@@ -42,7 +45,7 @@ export async function fetchTracks(videoIds) {
   for (let i = 0; i < videoIds.length; i += 50) {
     const ids = videoIds.slice(i, i + 50).join(',');
     const answer = await getJson(`/api/tracks?ids=${ids}`);
-    withDate(answer.tracks).forEach((track) =>
+    withDate(answer.tracks, Date.now()).forEach((track) =>
       // The library asks again for every song whose audience is unknown, so an answer always has to settle it
       tracks.set(track.videoId, {
         ...track,

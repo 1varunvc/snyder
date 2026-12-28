@@ -6,10 +6,10 @@ import { emptyLibrary } from './libraryReducer';
 const NAME = 'library';
 const DAY = 24 * 60 * 60 * 1000;
 
-// YouTube allows an app to keep the details of a video for 30 days. A search result can be a week old when it is
-// saved, so the refresh starts early enough to stay below that.
+// YouTube allows an app to keep the details of a video for 30 days. The refresh starts earlier, so the names are still
+// there while it runs.
 const REFRESH_AFTER = 20 * DAY;
-const KEEP_FOR = 23 * DAY;
+const KEEP_FOR = 30 * DAY;
 
 const ageOf = ({ fetchedAt }) => Date.now() - fetchedAt;
 

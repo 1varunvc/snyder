@@ -97,8 +97,8 @@ Snyder needs Node.js 22.12 or later and a key for the [YouTube Data API v3](http
 
 ## Known Limits
 
-- YouTube allows 100 searches a day. Results are kept for a week, so a repeated query does not count. After the limit, new searches fail until midnight Pacific Time, and the site offers other songs until then.
-- Google may switch off a key that is unused for 90 days, so a scheduled function runs one search a month. If the key is switched off anyway, the site offers these songs instead of search results. Saved songs still play then, but lose their names after 23 days.
+- YouTube allows 100 searches a day. Results are kept for up to 30 days, so a repeated query does not count, and a note says how old stored results are. Each release clears them. After the limit, new searches fail until midnight Pacific Time, and the site offers other songs until then.
+- Google may switch off a key that is unused for 90 days, so a scheduled function runs one search a month. If the key is switched off anyway, the site offers these songs instead of search results. Saved songs still play then, but lose their names after 30 days.
 - YouTube requires the video to stay visible, so Snyder cannot play audio alone or in the background.
 - The lists belong to one browser on one device. Safari can clear them after seven days without a visit, and Snyder on the home screen of an iPhone keeps its own lists. A backup file or the link of a playlist brings the lists back or moves them. In the installed app, the link can be pasted into the search bar.
 - The installed app needs an internet connection.

@@ -21,7 +21,12 @@ import {
   track,
 } from './testHelpers';
 
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
 beforeEach(() => resetPage());
+
+afterEach(() => jest.restoreAllMocks());
 
 test('a chosen song plays, and the next one follows when it ends', async () => {
   respond(
@@ -481,7 +486,7 @@ test('a song that is chosen while the player is blocked starts at its beginning'
 
 test.each([
   [429, /a lot of searches in a short time/],
-  [500, /not available right now/],
+  [500, /not answering searches/],
 ])('a failed search says why (%i)', async (status, reason) => {
   respond(status);
   render(<App />);
@@ -489,6 +494,37 @@ test.each([
   search('song');
 
   expect(await screen.findByText(reason)).toBeInTheDocument();
+});
+
+test.each([
+  [0, undefined],
+  [2 * HOUR, 'These are stored results from earlier today.'],
+  [DAY, 'These are stored results from yesterday.'],
+  [12 * DAY, 'These are stored results from 12 days ago.'],
+])('stored results say when they are from (%i ms)', async (age, note) => {
+  const noon = new Date(2026, 5, 20, 12).getTime();
+  jest.spyOn(Date, 'now').mockReturnValue(noon);
+  respond(200, [FIRST], [], [], noon - age);
+  render(<App />);
+
+  search('song');
+  await screen.findByRole('button', { name: /^First/ });
+
+  expect(screen.queryByText(/stored results/)?.textContent).toBe(note);
+});
+
+test('a song from stored results keeps the date of its details', async () => {
+  const fetchedAt = Date.now() - 12 * DAY;
+  respond(200, [FIRST], [], [], fetchedAt);
+  render(<App />);
+  search('song');
+
+  userEvent.click(await screen.findByRole('button', { name: /^First/ }));
+  await act(async () => {});
+  reportState(1);
+
+  const { details } = JSON.parse(window.localStorage.getItem('snyder-library'));
+  expect(details[FIRST.videoId].fetchedAt).toBe(fetchedAt);
 });
 
 test('without a connection a search says so and offers no songs', async () => {
