@@ -447,13 +447,13 @@ test('the notice is in the footer of the home page, and no address is there twic
       .getAllByRole('link')
       .map(({ href }) => href.split('#')[0]);
 
-  expect(within(footer).getByText(/The project is archived/)).toBeVisible();
+  expect(within(footer).getByText(/This project is archived/)).toBeVisible();
   expect(new Set(addresses()).size).toBe(addresses().length);
 
   search('song');
   await screen.findByRole('button', { name: /^First/ });
 
-  expect(within(footer).queryByText(/The project is archived/)).toBeNull();
+  expect(within(footer).queryByText(/This project is archived/)).toBeNull();
   expect(addresses()).toContain('https://github.com/1varunvc/snyder');
   expect(addresses()).toContain('https://github.com/MetrolistGroup/Metrolist');
 });
