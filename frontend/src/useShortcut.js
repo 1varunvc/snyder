@@ -2,7 +2,8 @@
 import { useEffect, useRef } from 'react';
 
 // These elements use the keys themselves. The current song is left out, so that the space bar pauses it after a click.
-const USES_KEYS = 'a, button:not([aria-current]), input';
+// The sliders are left out too, since they use only the arrow keys.
+const USES_KEYS = 'a, button:not([aria-current]), input:not([type="range"])';
 
 /**
  * Run an action when a key is pressed anywhere on the page, except inside a control.
