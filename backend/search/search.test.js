@@ -77,7 +77,10 @@ test('results are sorted into songs and videos with readable titles', async () =
 test('a used up daily limit is reported, not cached, and does not log the key', async () => {
   mock.method(axios, 'get', async () => {
     throw Object.assign(new Error('Request failed with status code 403'), {
-      response: { status: 403 },
+      response: {
+        status: 403,
+        data: { error: { errors: [{ reason: 'quotaExceeded' }] } },
+      },
       config: { params: { key: 'secret-key' } },
     });
   });
@@ -89,6 +92,19 @@ test('a used up daily limit is reported, not cached, and does not log the key', 
   assert.strictEqual(response.headers.get('cache-control'), 'no-store');
   assert.match(body.message, /daily limit/);
   assert.strictEqual(logged.join('\n').includes('secret-key'), false);
+});
+
+test('a refusal for another reason is not reported as the daily limit', async () => {
+  mock.method(axios, 'get', async () => {
+    throw Object.assign(new Error('Request failed with status code 403'), {
+      response: {
+        status: 403,
+        data: { error: { errors: [{ reason: 'accessNotConfigured' }] } },
+      },
+    });
+  });
+
+  assert.strictEqual((await request('/api/search?q=song')).status, 500);
 });
 
 test('a search without words is refused before it reaches YouTube', async () => {

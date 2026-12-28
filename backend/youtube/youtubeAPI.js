@@ -18,6 +18,14 @@ function requireIntegration() {
   }
 }
 
+// YouTube also answers 403 for other reasons, such as a key that was switched off
+function isLimitReached({ status, data } = {}) {
+  const [{ reason } = {}] = data?.error?.errors || [];
+  return (
+    status === 429 || (status === 403 && /LimitExceeded|quota/.test(reason))
+  );
+}
+
 /**
  * Fetches one resource from the YouTube Data API.
  * @param {string} resource - The resource to fetch, such as 'search' or 'videos'.
@@ -37,10 +45,8 @@ async function fetchYouTubeData(resource, params) {
     // The error object holds the API key, so only its message is logged
     logger.error(`Error fetching ${resource} from YouTube: ${error.message}`);
 
-    // YouTube answers 403 or 429 when the daily limit is used up
-    const status = error.response && error.response.status;
     throw new AppError(
-      status === 403 || status === 429
+      isLimitReached(error.response)
         ? ERRORS.YOUTUBE_LIMIT_REACHED
         : ERRORS.YOUTUBE_FETCH_FAILED
     );
