@@ -2,10 +2,12 @@
 import { useState } from 'react';
 import { useLibrary } from '../context/LibraryContext';
 import { useToast } from '../context/ToastContext';
-import { idsOf } from '../library/libraryReducer';
+import { describeLength, countSongs } from '../formatTime';
+import { idsOf, isPlaylist, nameOf } from '../library/libraryReducer';
 import { tracksOf } from '../library/libraryStorage';
 import { buildPlaylistLink } from '../library/playlistLink';
-import { countSongs } from './Library';
+import useHeldOrder from '../useHeldOrder';
+import EmptyList from './EmptyList';
 import NameForm from './NameForm';
 import PageLink from './PageLink';
 import PlayButtons from './PlayButtons';
@@ -14,8 +16,6 @@ import TrackEditor from './TrackEditor';
 import TrackList from './TrackList';
 import TrackSkeletons from './TrackSkeletons';
 import YouTubeLogo from './YouTubeLogo';
-
-const FIXED_NAMES = { favorites: 'Favorites', recent: 'Recently Played' };
 
 /**
  * One list of the library.
@@ -26,10 +26,9 @@ export default function LibraryList({ list, headingRef, onNavigate }) {
   const [isEditing, setIsEditing] = useState(false);
   const showToast = useToast();
 
-  const videoIds = idsOf(library, list);
-  const isPlaylist = !FIXED_NAMES[list];
-  const name =
-    FIXED_NAMES[list] || library.playlists.find(({ id }) => id === list)?.name;
+  const recentIds = useHeldOrder(library.recent);
+  const videoIds = list === 'recent' ? recentIds : idsOf(library, list);
+  const name = nameOf(library, list);
 
   const back = (
     <PageLink to="/?library" onNavigate={onNavigate} className="backLink">
@@ -82,18 +81,20 @@ export default function LibraryList({ list, headingRef, onNavigate }) {
         {name}
       </h1>
 
-      <p className="notice">{countSongs(videoIds.length)}</p>
+      {videoIds.length > 0 && (
+        <p className="notice">{describeLength(tracks, videoIds.length)}</p>
+      )}
       <div className="listActions">
         {tracks.length > 0 && <PlayButtons tracks={tracks} />}
         {videoIds.length > 0 && (
-          <button type="button" className="pill" onClick={copyLink}>
+          <button type="button" className="button" onClick={copyLink}>
             Copy link
           </button>
         )}
-        {(isPlaylist || videoIds.length > 0) && (
+        {(isPlaylist(list) || videoIds.length > 0) && (
           <button
             type="button"
-            className="pill"
+            className="button"
             onClick={() => setIsEditing(!isEditing)}
           >
             {isEditing ? 'Done' : 'Edit'}
@@ -102,7 +103,7 @@ export default function LibraryList({ list, headingRef, onNavigate }) {
       </div>
       <StorageNotice />
 
-      {isEditing && isPlaylist && (
+      {isEditing && isPlaylist(list) && (
         <div className="listActions">
           <NameForm
             label="Name of the playlist"
@@ -112,19 +113,17 @@ export default function LibraryList({ list, headingRef, onNavigate }) {
               change({ type: 'renamePlaylist', list, name: newName })
             }
           />
-          <button type="button" className="pill" onClick={deletePlaylist}>
+          <button
+            type="button"
+            className="quietButton"
+            onClick={deletePlaylist}
+          >
             Delete playlist
           </button>
         </div>
       )}
 
-      {!videoIds.length && (
-        <p className="notice">
-          {list === 'recent'
-            ? 'Nothing here yet. A song appears here after it starts to play.'
-            : 'Nothing here yet. Add a song with its plus button.'}
-        </p>
-      )}
+      {!videoIds.length && <EmptyList list={list} />}
       {missing > 0 && !hasFailed && (
         <>
           <p className="visuallyHidden" role="status">
@@ -139,7 +138,7 @@ export default function LibraryList({ list, headingRef, onNavigate }) {
             The names of {countSongs(missing)} could not be loaded. They still
             play.
           </span>
-          <button type="button" className="pill" onClick={retry}>
+          <button type="button" className="button" onClick={retry}>
             Try again
           </button>
         </div>

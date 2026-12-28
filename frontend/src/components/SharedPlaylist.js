@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 import { fetchTracks } from '../api/searchApi';
 import { useLibrary } from '../context/LibraryContext';
 import { useToast } from '../context/ToastContext';
+import { countSongs } from '../formatTime';
 import { emptyLibrary } from '../library/libraryReducer';
 import { tracksOf } from '../library/libraryStorage';
-import { countSongs } from './Library';
 import PlayButtons from './PlayButtons';
 import TrackList from './TrackList';
 import TrackSkeletons from './TrackSkeletons';
@@ -74,7 +74,7 @@ export default function SharedPlaylist({
       {tracks.length > 0 && (
         <div className="listActions">
           <PlayButtons tracks={tracks} />
-          <button type="button" className="pill" onClick={save}>
+          <button type="button" className="button" onClick={save}>
             Save to the library
           </button>
         </div>

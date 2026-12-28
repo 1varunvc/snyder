@@ -9,10 +9,33 @@ const logger = require('../utils/logger');
 const cache = require('../utils/cache');
 const { ERROR_DEFINITIONS, ERRORS } = require('../utils/errorHandling/errors');
 
+// A search result has no duration, so the videos are requested as well. The results are still useful without it.
+async function searchYouTube(query) {
+  const apiResults = await youtubeAPI.searchVideos(query);
+  const videoIds = (apiResults.items || [])
+    .map(({ id }) => id?.videoId)
+    .filter(Boolean);
+
+  let apiDetails;
+  let hasDetails = true;
+  if (videoIds.length) {
+    try {
+      apiDetails = await youtubeAPI.getVideos(videoIds);
+    } catch (error) {
+      hasDetails = false;
+      logger.warn(`The results have no durations: ${error.message}`);
+    }
+  }
+  return {
+    ...youtubeDataProcessor.processSearchResults(apiResults, apiDetails),
+    hasDetails,
+  };
+}
+
 /**
  * Service to perform unified search across Spotify and YouTube integrations.
  * @param {string} query - The search query.
- * @returns {object} - The search results.
+ * @returns {{results: object, hasDetails: boolean}} - The search results, and whether the durations could be loaded.
  */
 exports.unifiedSearch = async (query) => {
   const cacheKey = `unifiedSearch:${query}`;
@@ -25,7 +48,7 @@ exports.unifiedSearch = async (query) => {
       logger.info(
         `Serving unified search results from cache for query: ${query}`
       );
-      return cachedData;
+      return { results: cachedData, hasDetails: true };
     }
 
     logger.debug(`Starting unified search for query: ${query}`);
@@ -34,6 +57,8 @@ exports.unifiedSearch = async (query) => {
       spotify: null, // Initialize to null
       youtube: null, // Initialize to null
     };
+
+    let hasDetails = true;
 
     const searchPromises = [];
 
@@ -66,12 +91,10 @@ exports.unifiedSearch = async (query) => {
     if (config.youtube.enableYouTubeIntegration) {
       logger.debug('YouTube integration is enabled, adding YouTube search');
       searchPromises.push(
-        youtubeAPI
-          .searchVideos(query)
-          .then((apiResults) => {
-            const processedResults =
-              youtubeDataProcessor.processSearchResults(apiResults);
+        searchYouTube(query)
+          .then((processedResults) => {
             results.youtube = processedResults.youtube;
+            hasDetails = processedResults.hasDetails;
           })
           .catch((error) => {
             logger.error(`Error in YouTube search: ${error}`);
@@ -92,15 +115,16 @@ exports.unifiedSearch = async (query) => {
 
     logger.debug('Searches completed');
 
-    // Cache the results only if every enabled search worked, so that a failed one is tried again next time
+    // Cache the results only if every request worked, so that a failed one is tried again next time
     const hasFailed =
+      !hasDetails ||
       results.youtube.error ||
       results.spotify.errorCode === ERRORS.SPOTIFY_FETCH_FAILED;
     if (!hasFailed) {
       await cache.set(cacheKey, results, CACHE_TTL);
     }
 
-    return results;
+    return { results, hasDetails };
   } catch (error) {
     logger.error(`Error in unifiedSearch: ${error}`);
     // Re-throw the error to be handled by the controller

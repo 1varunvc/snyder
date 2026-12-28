@@ -10,14 +10,17 @@ import {
   search,
   track,
 } from '../testHelpers';
+import { buildBackup, readBackup } from './backup';
 import { emptyLibrary, libraryReducer } from './libraryReducer';
 import { loadLibrary } from './libraryStorage';
+import { loadQueue } from '../player/savedQueue';
 import { buildPlaylistLink, readPlaylistLink } from './playlistLink';
 
 const DAY = 24 * 60 * 60 * 1000;
 const ONE = 'aaaaaaaaaaa';
 const TWO = 'bbbbbbbbbbb';
 const THREE = 'ccccccccccc';
+const FOUR = 'ddddddddddd'; // Never saved by an earlier visit
 
 // Saves a library as an earlier visit would have left it
 const saveVisit = (daysAgo, lists) => {
@@ -28,6 +31,7 @@ const saveVisit = (daysAgo, lists) => {
         title: `Old ${id[0]}`,
         channelTitle: 'Artist',
         videoYear: 2024,
+        isMadeForKids: false,
         fetchedAt: Date.now() - daysAgo * DAY,
       },
     ])
@@ -255,7 +259,9 @@ test('lists still work when the browser does not save them, and the visitor is t
 test('a change in another tab appears in this one', () => {
   window.history.replaceState(null, '', '/?library=favorites');
   render(<App />);
-  expect(screen.getByText(/Nothing here yet/)).toBeInTheDocument();
+  expect(
+    screen.getByRole('heading', { name: 'No Favorites Yet' })
+  ).toBeInTheDocument();
 
   saveVisit(1, { favorites: [ONE] });
   act(() => {
@@ -267,8 +273,12 @@ test('a change in another tab appears in this one', () => {
 
 test('everything can be deleted', () => {
   saveVisit(1, { favorites: [ONE], recent: [TWO] });
+  window.localStorage.setItem('snyder-searches', '["song"]');
   window.history.replaceState(null, '', '/?library');
   render(<App />);
+  click('Play Favorites');
+  expect(screen.getByLabelText('Now playing')).toBeInTheDocument();
+  expect(window.localStorage.getItem('snyder-queue')).toMatch('Old a');
 
   window.confirm = jest.fn(() => false);
   click('Delete everything');
@@ -277,6 +287,8 @@ test('everything can be deleted', () => {
   window.confirm = jest.fn(() => true);
   click('Delete everything');
   expect(loadLibrary()).toEqual(emptyLibrary);
+  expect(screen.queryByLabelText('Now playing')).not.toBeInTheDocument();
+  expect(window.localStorage).toHaveLength(0);
 });
 
 test('the 50 last songs are kept, each one once, and unused details are forgotten', () => {
@@ -385,7 +397,7 @@ test('taking a song out of the list that is open moves the focus to the list, an
   saveVisit(1, { favorites: [ONE, TWO] });
   window.history.replaceState(null, '', '/?library=favorites');
   render(<App />);
-  click('Add Old a to a list');
+  click('Change the lists of Old a');
   click('Favorites');
 
   expect(titles()).toEqual(['Old b']);
@@ -402,4 +414,220 @@ test('a long name with an emoji at its end stays valid', () => {
 
   expect(shared.name).toBe(`${name}\u{1F3B5}`);
   expect(() => buildPlaylistLink(shared.name, [ONE])).not.toThrow();
+});
+
+test('the newest favorite comes first, and a playlist keeps its order', () => {
+  const add = (library, list, id) =>
+    libraryReducer(library, { type: 'toggle', list, track: track(id, id) });
+  let library = libraryReducer(emptyLibrary, {
+    type: 'createPlaylist',
+    id: 'mix',
+    name: 'Mix',
+    tracks: [],
+  });
+  [ONE, TWO].forEach((id) => {
+    library = add(add(library, 'favorites', id), 'mix', id);
+  });
+
+  expect(library.favorites).toEqual([TWO, ONE]);
+  expect(library.playlists[0].videoIds).toEqual([ONE, TWO]);
+});
+
+test('the visitor is told how many songs YouTube no longer offers', async () => {
+  // The third song was only played, so nobody misses it in a list
+  saveVisit(21, {
+    favorites: [ONE, TWO],
+    recent: [THREE],
+    playlists: [{ id: 'mix', name: 'Mix', videoIds: [TWO] }],
+  });
+  respond(200, [], [], [track(ONE, 'New a')]);
+  render(<App />);
+
+  expect(await screen.findByText(/^1 song left your lists/)).toBeVisible();
+  click('Dismiss');
+  expect(screen.queryByText(/left your lists/)).not.toBeInTheDocument();
+  expect(loadLibrary().removedCount).toBe(0);
+});
+
+test('a backup brings the lists back and joins them with what is there', () => {
+  const lists = {
+    favorites: [ONE, TWO],
+    playlists: [
+      { id: 'mix', name: 'Mix', videoIds: [ONE, THREE] },
+      { id: 'new', name: 'Gym', videoIds: [TWO] },
+    ],
+  };
+  const backup = readBackup(buildBackup({ ...emptyLibrary, ...lists }));
+
+  const library = libraryReducer(
+    {
+      ...emptyLibrary,
+      favorites: [TWO],
+      playlists: [{ id: 'old', name: 'Mix', videoIds: [TWO, ONE] }],
+    },
+    { type: 'restore', id: 'x', backup }
+  );
+
+  expect(library.favorites).toEqual([TWO, ONE]);
+  expect(library.playlists).toEqual([
+    { id: 'old', name: 'Mix', videoIds: [TWO, ONE, THREE] },
+    { id: 'x-1', name: 'Gym', videoIds: [TWO] },
+  ]);
+});
+
+test('two playlists of a backup that share a name stay apart', () => {
+  const backup = {
+    favorites: [],
+    playlists: [
+      { name: 'Gym', videoIds: [ONE] },
+      { name: 'Gym', videoIds: [TWO] },
+    ],
+  };
+  const restore = (library, id) =>
+    libraryReducer(library, { type: 'restore', id, backup });
+
+  const once = restore(emptyLibrary, 'x');
+  const twice = restore(once, 'y');
+
+  expect(once.playlists.map(({ videoIds }) => videoIds)).toEqual([
+    [ONE],
+    [TWO],
+  ]);
+  expect(twice.playlists).toEqual(once.playlists);
+});
+
+test('the library page saves a backup file and restores one', async () => {
+  saveVisit(1, { favorites: [ONE] });
+  respond(200, [], [], [track(FOUR, 'Fourth')]);
+  window.history.replaceState(null, '', '/?library');
+  const { createObjectURL, revokeObjectURL } = URL;
+  URL.createObjectURL = jest.fn(() => 'blob:backup');
+  URL.revokeObjectURL = jest.fn();
+  const download = jest
+    .spyOn(HTMLAnchorElement.prototype, 'click')
+    .mockImplementation(() => {});
+  render(<App />);
+
+  click('Save a backup');
+  expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+  expect(download).toHaveBeenCalledTimes(1);
+
+  const text = buildBackup({ ...emptyLibrary, favorites: [FOUR] });
+  const file = new File([text], 'snyder-library.json');
+  file.text = async () => text; // This version of jsdom has no such method
+  userEvent.upload(screen.getByLabelText('Backup file'), file);
+
+  await waitFor(() =>
+    expect(loadLibrary().details[FOUR]?.title).toBe('Fourth')
+  );
+  expect(loadLibrary().favorites).toEqual([ONE, FOUR]);
+  URL.createObjectURL = createObjectURL;
+  URL.revokeObjectURL = revokeObjectURL;
+});
+
+test('the saved queue drops songs whose details are too old to keep', () => {
+  const save = (...ages) =>
+    window.localStorage.setItem(
+      'snyder-queue',
+      JSON.stringify({
+        index: 0,
+        tracks: ages.map((days, i) => ({
+          ...track([ONE, TWO][i], `Song ${i}`),
+          fetchedAt: Date.now() - days * DAY,
+        })),
+      })
+    );
+
+  save(1, 24);
+  expect(loadQueue().tracks.map(({ videoId }) => videoId)).toEqual([ONE]);
+
+  save(24, 1);
+  expect(loadQueue()).toBeNull();
+  expect(window.localStorage.getItem('snyder-queue')).toBeNull();
+});
+
+test('music in another tab does not ask for the names again', async () => {
+  saveVisit(24, { favorites: [ONE] });
+  respond(503);
+  render(<App />);
+  await act(async () => {});
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+
+  await act(async () => {
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'snyder-position' })
+    );
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'snyder-library' })
+    );
+  });
+
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+});
+
+test('a file that is not a backup is refused, and a damaged one keeps what is valid', () => {
+  expect(readBackup('not a file')).toBeNull();
+  expect(readBackup('{"favorites": []}')).toBeNull();
+  expect(
+    readBackup(
+      JSON.stringify({
+        app: 'Snyder',
+        favorites: [ONE, 7, '<script>'],
+        playlists: [null, { name: 'Mix', videoIds: 'x' }, { videoIds: [ONE] }],
+      })
+    )
+  ).toEqual({ favorites: [ONE], playlists: [{ name: 'Mix', videoIds: [] }] });
+});
+
+test.each([
+  ['7'],
+  ['{"favorites": 5, "details": 3, "playlists": [null, {"id": "x"}]}'],
+  ['{"details": {"aaaaaaaaaaa": null, "bbbbbbbbbbb": {"title": 4}}}'],
+])('a broken saved library does not stop the app: %s', (saved) => {
+  window.localStorage.setItem('snyder-library', saved);
+  render(<App />);
+
+  expect(screen.getByRole('searchbox')).toBeInTheDocument();
+  expect(loadLibrary()).toEqual(emptyLibrary);
+});
+
+test('a visitor with songs finds them on the home page, in an order that stays', async () => {
+  saveVisit(1, { recent: [ONE, TWO], favorites: [THREE] });
+  render(<App />);
+  const names = () =>
+    [...document.querySelectorAll('.covers .trackTitle')].map(
+      (title) => title.textContent
+    );
+  expect(names()).toEqual(['Old a', 'Old b']);
+
+  click('Old b');
+  await act(async () => {});
+  act(() => player.events.onStateChange({ data: 1 }));
+
+  expect(loadLibrary().recent).toEqual([TWO, ONE]);
+  expect(names()).toEqual(['Old a', 'Old b']);
+});
+
+test('the search bar finds saved songs while the visitor types', async () => {
+  saveVisit(1, { favorites: [ONE, TWO] });
+  render(<App />);
+
+  userEvent.type(screen.getByRole('searchbox'), 'OLD b');
+  click('Old b');
+  await act(async () => {});
+
+  expect(player.played).toEqual([TWO]);
+});
+
+test('when search does not work, saved songs that match come first', async () => {
+  saveVisit(1, { favorites: [ONE, TWO] });
+  respond(503);
+  render(<App />);
+
+  search('old b');
+
+  expect(
+    await screen.findByRole('heading', { name: 'From Your Library' })
+  ).toBeInTheDocument();
+  expect(titles()).toEqual(['Old b']);
 });

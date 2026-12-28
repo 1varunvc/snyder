@@ -59,17 +59,15 @@ if (config.enableAuthRoutes) {
   logger.info('Authentication routes are disabled');
 }
 
-// Conditionally mount Spotify and YouTube routes only in development
+// Mount the Spotify and YouTube routes only in development
 if (config.nodeEnv === 'development') {
   if (config.spotify.enableSpotifyIntegration) {
     logger.info('Spotify integration is enabled in development');
     app.use('/api/spotify', spotifyRoutes);
   }
 
-  if (config.youtube.enableYouTubeIntegration) {
-    logger.info('YouTube integration is enabled in development');
-    app.use('/api/youtube', youtubeRoutes);
-  }
+  // These answer from the cache even when the integration is off
+  app.use('/api/youtube', youtubeRoutes);
 }
 
 // Use search routes

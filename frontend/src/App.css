@@ -2,18 +2,25 @@
 
 /* This is a mobile-first design. On an upright phone the player sits at the bottom, and on wider screens it moves to the right. */
 .page {
+  --gutter: 1rem;
+
+  /* The player reports its height. This value is used until then. */
+  --playerRoom: var(--playerHeight, calc(max(56.25vw, 200px) + 10rem));
+
   min-height: 100vh;
 }
 
+/* What fits beside the player depends on this column and not on the screen */
 .content {
+  container: content / inline-size;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
 }
 
-/* Room for the player, so that it never covers the end of the results */
+/* Room for the player, so that it never covers the end of the page */
 .hasPlayer .content {
-  padding-bottom: calc(max(56.25vw, 200px) + 9.5rem);
+  padding-bottom: var(--playerRoom);
 }
 
 /* The focus must not move behind the header or the player */
@@ -22,13 +29,15 @@ html {
 }
 
 html:has(.hasPlayer) {
-  scroll-padding-bottom: calc(max(56.25vw, 200px) + 10.5rem);
+  scroll-padding-bottom: calc(var(--playerHeight, 60vh) + 1rem);
 }
 
-.logo {
-  display: block;
+/* The header, the page, and the footer share these edges */
+.header,
+.results,
+.footer {
+  padding-inline: max(var(--gutter), calc((100% - 60rem) / 2));
   width: 100%;
-  height: auto;
 }
 
 .visuallyHidden {
@@ -37,22 +46,300 @@ html:has(.hasPlayer) {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* The cyan and red edges of the logo */
+.skipLink {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 4;
+  background-color: #fff;
+  border-radius: var(--radius);
+  color: #000;
+  padding: 0.7rem 1rem;
+}
+
+.skipLink:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.icon {
+  display: block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: currentColor;
+}
+
+/* Text */
 h2,
-.pageTitle {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 1.8rem;
+.pageTitle,
+.tileName,
+.nowPlayingTitle {
+  font-family: var(--display);
   font-weight: 400;
-  letter-spacing: 0.03em;
-  margin: 1.75rem 0 0.75rem;
-  text-shadow:
-    -2px 0 var(--cyan),
-    2px 0 var(--red);
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
 
-/* Home */
+h2 {
+  font-size: 1.5rem;
+  margin: 2.5rem 0 0.75rem;
+}
+
+.pageTitle {
+  font-size: 2.25rem;
+  margin: 1.5rem 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  max-width: 38rem;
+}
+
+/* An empty status stays in the page, or a screen reader would miss its first message */
+.notice:empty {
+  margin: 0;
+}
+
+.successor {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  margin: 3rem 0 0;
+  max-width: 28rem;
+  text-wrap: pretty;
+}
+
+.successor a {
+  color: #fff;
+}
+
+/* Buttons. The main action of a page is white, and an action that is rarely needed is only text. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  min-height: 2.5rem;
+  background-color: var(--control);
+  border-radius: var(--radius);
+  color: #fff;
+  font-size: 0.85rem;
+  padding: 0 1rem;
+  text-decoration: none;
+}
+
+.button:active {
+  background-color: #333;
+}
+
+.button.primary {
+  background-color: #fff;
+  color: #000;
+  font-weight: 600;
+}
+
+.button.primary:active {
+  background-color: #bfbfbf;
+}
+
+/* The lists that already hold a song */
+.button[aria-pressed='true'] {
+  background-color: var(--controlHover);
+}
+
+.button[aria-pressed='true'] .icon {
+  color: var(--cyan);
+}
+
+.button .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.buttonName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quietButton {
+  color: var(--muted);
+  font-size: 0.85rem;
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
+}
+
+.quietButton:active {
+  color: #fff;
+}
+
+.iconButton {
+  border-radius: var(--radius);
+  color: var(--muted);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.iconButton:active:not(:disabled) {
+  background-color: var(--control);
+  color: #fff;
+}
+
+/* Header */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background-color: #000;
+  padding-block: 0.6rem;
+}
+
+.logo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.header .logoLink {
+  flex: none;
+  width: 2.5rem;
+}
+
+.header .logo {
+  display: none;
+}
+
+.logoMark {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The drawing of the icon ends at the edge of the page, and not the space around it */
+.header > .iconButton {
+  margin: 0 -0.6rem 0 auto;
+}
+
+/* Search */
+.searchBar {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-width: 38rem;
+}
+
+.searchField {
+  display: flex;
+  background-color: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+}
+
+.searchField:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px var(--cyan);
+}
+
+.searchField input {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  padding: 0.6rem 0 0.6rem 0.9rem;
+}
+
+.searchField input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* A phone has a search key, so its small field shows one button at a time */
+.submit.hasText {
+  display: none;
+}
+
+.searchPanel {
+  position: absolute;
+  inset: calc(100% + 0.25rem) 0 auto;
+  z-index: 1;
+  max-height: calc(100vh - 5rem);
+  max-height: calc(100dvh - 5rem);
+  overflow-y: auto;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.25rem 0;
+}
+
+/* The panel ends above the video, which nothing may cover */
+.hasPlayer .searchPanel {
+  max-height: max(3rem, calc(100vh - 5rem - var(--playerRoom)));
+  max-height: max(3rem, calc(100dvh - 5rem - var(--playerRoom)));
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.8rem;
+  min-height: 2.5rem;
+  padding: 0 0.5rem 0 0.9rem;
+}
+
+.searchPanel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.searchPanel li {
+  display: flex;
+}
+
+.panelRow {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.9rem;
+  text-align: left;
+}
+
+.panelRow .buttonName {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+
+.panelRow .icon {
+  color: var(--muted);
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* Home, before anything is saved */
 .home {
   flex: 1;
   display: flex;
@@ -68,142 +355,194 @@ h2,
 }
 
 .home .searchBar {
-  max-width: 38rem;
+  flex: none;
+  width: 100%;
 }
 
-.libraryLink {
-  color: var(--muted);
-  margin-top: 1.5rem;
-  text-decoration: none;
+.home .searchField input {
+  padding-block: 0.8rem;
 }
 
-.libraryLink:hover {
-  color: #fff;
-  text-decoration: underline;
+.home .searchField .iconButton {
+  height: auto;
 }
 
-.successor {
-  color: var(--muted);
-  font-size: 0.85rem;
-  line-height: 1.5;
-  margin: 3rem 0 0;
-  max-width: 26rem;
+.home > .button {
+  margin-top: 1.25rem;
+}
+
+.home .successor {
   text-align: center;
   text-wrap: balance;
 }
 
-.successor a {
-  color: #fff;
-}
-
-/* Search bar */
-.searchBar {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  background-color: var(--surface);
-  border-radius: 50px;
-  transition: box-shadow 0.2s;
-}
-
-.searchBar:hover,
-.searchBar:focus-within {
-  box-shadow:
-    -2px 0 0 var(--cyan),
-    2px 0 0 var(--red);
-}
-
-.searchBar input {
-  flex: 1;
-  min-width: 0;
-  background: none;
-  border: none;
-  outline: none;
-  padding: 0.8rem 0 0.8rem 1.25rem;
-}
-
-.searchBar button {
-  color: var(--muted);
-  padding: 0 1.1rem;
-}
-
-.icon {
-  display: block;
-  width: 1.4rem;
-  height: 1.4rem;
-  fill: currentColor;
-}
-
-/* Results */
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  background-color: #000;
-  padding: 0.6rem 1rem;
-}
-
-.header .logoLink {
-  flex: none;
-  width: 2.4rem;
-}
-
-/* The search bar grows, so on a wide screen this moves the link to the end */
-.header .iconButton {
-  margin: 0 -0.7rem 0 auto;
-}
-
+/* Pages */
 .results {
   flex: 1;
-  width: 100%;
-  max-width: 60rem;
-  padding: 0 1rem;
-}
-
-.notice {
-  color: var(--muted);
-  line-height: 1.5;
-}
-
-/* An empty status stays in the page, or a screen reader would miss its first message */
-.notice:empty {
-  margin: 0;
+  padding-bottom: 1rem;
 }
 
 .youtubeLogo {
   float: right;
-  margin-top: 2rem;
+  margin-top: 1.75rem;
 }
 
 .youtubeLogo img {
   display: block;
   width: auto;
-  height: 24px;
+  height: 20px;
 }
 
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.pageHeader .pageTitle {
+  margin: 0;
+}
+
+.backLink {
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.85rem;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+}
+
+.backLink + .pageTitle {
+  margin-top: 0;
+}
+
+.listActions,
+.nameForm,
+.saveMenu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.listActions {
+  margin-bottom: 0.75rem;
+}
+
+.nameForm {
+  margin: 0.75rem 0;
+}
+
+.nameForm input {
+  background-color: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  min-width: 0;
+  width: 15rem;
+  height: 2.5rem;
+  padding: 0 0.9rem;
+}
+
+.banner,
+.continue {
+  display: flex;
+  align-items: center;
+  background-color: var(--surface);
+  border-radius: var(--radius);
+  margin-top: 1rem;
+}
+
+.banner {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+  padding: 0.25rem 0.5rem 0.25rem 1rem;
+}
+
+.banner p {
+  margin: 0.5rem 0;
+}
+
+.continue {
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem;
+}
+
+.continue img {
+  flex: none;
+  width: 8rem;
+  height: 4.5rem;
+}
+
+.continue .trackInfo {
+  flex: 1 1 8rem;
+}
+
+.continue p {
+  margin-block: 0;
+}
+
+.continue .trackDetails {
+  margin-top: 0.2rem;
+  white-space: normal;
+}
+
+.continueActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.storage {
+  border-top: 1px solid var(--line);
+  margin-top: 3rem;
+}
+
+.storage h2 {
+  margin-top: 1.5rem;
+}
+
+.storage .quietButton {
+  padding-left: 0;
+}
+
+.errorPage {
+  margin: 0 auto;
+  max-width: 62rem;
+  padding: 10vh 1rem;
+}
+
+/* Songs */
 .trackList,
+.tiles,
+.covers,
 .queue ol {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
+/* The pictures line up with the headings, and the background of a row reaches past them */
+.trackList {
+  margin-inline: -0.5rem;
+}
+
 .track {
   display: flex;
   align-items: center;
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
-.track:hover {
-  background-color: var(--surface);
+/* The save menu opens below its track, inside the list */
+.trackList .track {
+  flex-wrap: wrap;
 }
 
 .track.isCurrent {
   background-color: var(--surface);
-  box-shadow: inset 3px 0 0 var(--cyan);
 }
 
 .trackPlay {
@@ -212,27 +551,44 @@ h2,
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 0.9rem;
-  padding: 0.45rem;
+  gap: 0.75rem;
+  padding: 0.3rem 0 0.3rem 0.5rem;
   text-align: left;
-  text-decoration: none;
 }
 
-.trackPlay img,
-.emptyCover,
-.skeletonImage {
-  background-color: var(--surface);
-  flex: none;
-  width: 6rem;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: 6px;
-}
-
-.emptyCover {
+/* YouTube asks for at least 120 by 70 pixels where a picture starts a song */
+.cover {
   display: grid;
-  place-items: center;
-  color: var(--muted);
+  flex: none;
+}
+
+.cover > * {
+  grid-area: 1 / 1;
+}
+
+.cover img,
+.skeletonImage {
+  width: 8rem;
+  height: 4.5rem;
+}
+
+.cover img,
+.covers img,
+.continue img,
+.tileCover {
+  background-color: var(--surface);
+  object-fit: contain;
+  /* Dark pictures would dissolve into the page */
+  outline: 1px solid var(--line);
+}
+
+/* A small square with the play icon, which appears with the pointer */
+.coverPlay {
+  place-self: center;
+  background-color: #000;
+  border-radius: var(--radius);
+  opacity: 0;
+  padding: 0.35rem;
 }
 
 .trackInfo {
@@ -254,50 +610,31 @@ h2,
   line-height: 1.3;
 }
 
+.titleExtra {
+  color: var(--muted);
+}
+
 .trackDetails {
   color: var(--muted);
   font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
   margin: 0.2rem 0 0;
   white-space: nowrap;
 }
 
-.iconButton {
-  color: var(--muted);
-  flex: none;
-  padding: 0.7rem;
-  transition: color 0.2s;
+.isCurrent .trackTitle {
+  font-weight: 600;
 }
 
-.iconButton:hover:not(:disabled) {
+.isSaved {
   color: #fff;
-}
-
-/* The save menu opens below its track, inside the list */
-.trackList .track {
-  flex-wrap: wrap;
-}
-
-.saveToggle .icon {
-  transition: transform 0.2s;
-}
-
-.saveToggle[aria-expanded='true'] .icon {
-  transform: rotate(45deg);
-}
-
-.saveMenu,
-.listActions,
-.nameForm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
 }
 
 .saveMenu {
   flex-basis: 100%;
   min-width: 0;
-  padding: 0.4rem 0.45rem 0.75rem;
+  padding: 0.25rem 0.5rem 0.75rem;
 }
 
 .saveMenu .notice {
@@ -306,124 +643,136 @@ h2,
   margin: 0;
 }
 
-.listActions {
-  margin-bottom: 0.75rem;
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  max-width: 100%;
-  background-color: #262626;
-  border-radius: 50px;
-  font-size: 0.85rem;
-  min-height: 2.5rem;
-  padding: 0 1rem;
-  transition: background-color 0.2s;
-}
-
-.pill:hover {
-  background-color: #383838;
-}
-
-.pill.primary {
-  background-color: #fff;
-  color: #000;
-}
-
-.pill.primary:hover {
-  background-color: #d9d9d9;
-}
-
-.pill[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px var(--cyan);
-}
-
-.pill .icon {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-}
-
-.pillName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.nameForm {
-  margin: 0.5rem 0;
-}
-
-.nameForm input {
-  background-color: var(--surface);
-  border: 1px solid #383838;
-  border-radius: 50px;
-  min-width: 0;
-  width: 14rem;
-  height: 2.5rem;
-  padding: 0 1rem;
-}
-
-.backLink {
-  color: var(--muted);
-  display: inline-block;
-  font-size: 0.85rem;
-  margin-top: 1rem;
-}
-
-.pageTitle {
-  margin-top: 1.75rem;
-  overflow-wrap: anywhere;
-}
-
-.backLink + .pageTitle {
-  margin-top: 0.5rem;
+/* The place in the queue is another kind of choice than the lists after it */
+.saveMenu > .button:first-child {
+  margin-right: 0.75rem;
 }
 
 /* The rows of the editor have no image, so they need their own space */
 .track > .trackInfo {
   flex: 1;
-  padding: 0.6rem 0.45rem;
+  padding: 0.6rem 0.5rem;
 }
 
 /* The outline of a heart, which fills when the song is a favorite */
-.favorite {
-  flex: none;
-  margin-left: auto;
-}
-
-.favorite[aria-pressed='false'] .icon {
+.favorite[aria-pressed='false'] .icon,
+.tileCover .icon {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
 }
 
 .favorite[aria-pressed='true'],
-.favorite[aria-pressed='true']:hover:not(:disabled) {
+.favorite[aria-pressed='true']:active:not(:disabled) {
   color: var(--red);
 }
 
 /* Beside the name of the current song. The bars move while it plays. */
 .equalizer {
   display: inline-block;
-  width: 0.7rem;
-  height: 0.7rem;
+  width: 13px;
+  height: 12px;
   margin-right: 0.4rem;
+  vertical-align: -1px;
   background-image:
-    linear-gradient(var(--cyan), var(--cyan)),
-    linear-gradient(var(--cyan), var(--cyan)),
-    linear-gradient(var(--cyan), var(--cyan));
+    linear-gradient(#fff, #fff), linear-gradient(#fff, #fff),
+    linear-gradient(#fff, #fff);
   background-position:
     0 100%,
     50% 100%,
     100% 100%;
   background-repeat: no-repeat;
   background-size:
-    0.17rem 40%,
-    0.17rem 80%,
-    0.17rem 55%;
+    3px 40%,
+    3px 80%,
+    3px 55%;
+}
+
+/* Pictures in a grid: songs on the home page, and lists */
+.covers,
+.tiles {
+  display: grid;
+  gap: 1rem 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.covers button {
+  display: block;
+  text-align: left;
+  width: 100%;
+}
+
+.covers img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.covers .trackTitle {
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+}
+
+.covers [aria-current] img {
+  outline: 2px solid #fff;
+}
+
+/* Two rows are enough on a phone, where the lists follow */
+.covers li:nth-child(n + 5) {
+  display: none;
+}
+
+.tile {
+  position: relative;
+}
+
+.tile > a {
+  color: inherit;
+  display: block;
+  text-decoration: none;
+}
+
+.tileCover {
+  aspect-ratio: 16 / 9;
+  color: var(--muted);
+  display: grid;
+  margin-bottom: 0.6rem;
+  place-items: center;
+}
+
+.tileCover img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tileCover.isMosaic {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* The name leaves room for the play button beside it */
+.tileName,
+.tile .trackDetails {
+  display: block;
+  margin-right: 2.75rem;
+}
+
+.tileName {
+  font-size: 1.25rem;
+  overflow: hidden;
+  /* Playlists can have names in any script, whose letters may be higher */
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tilePlay {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background-color: var(--control);
+  color: #fff;
 }
 
 /* Placeholders while tracks load */
@@ -439,13 +788,17 @@ h2,
 .skeleton {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
-  padding: 0.45rem;
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+}
+
+.skeletonImage {
+  background-color: var(--surface);
 }
 
 .skeletonText {
-  background-color: #1f1f1f;
-  border-radius: 6px;
+  background-color: var(--control);
+  border-radius: var(--radius);
   height: 1rem;
   width: min(20rem, 45%);
 }
@@ -454,7 +807,7 @@ h2,
 .toastArea {
   position: fixed;
   inset: auto 0 1.25rem;
-  z-index: 1;
+  z-index: 3;
   display: flex;
   justify-content: center;
   padding: 0 1rem;
@@ -462,7 +815,7 @@ h2,
 }
 
 .hasPlayer ~ .toastArea {
-  bottom: calc(max(56.25vw, 200px) + 10rem);
+  bottom: calc(var(--playerHeight, 60vh) + 1rem);
 }
 
 .toast {
@@ -470,7 +823,7 @@ h2,
   align-items: center;
   gap: 1rem;
   background-color: #fff;
-  border-radius: 8px;
+  border-radius: var(--radius);
   color: #000;
   font-size: 0.9rem;
   overflow-wrap: anywhere;
@@ -482,8 +835,14 @@ h2,
   pointer-events: auto;
   flex: none;
   font-weight: 700;
-  padding: 0.3rem;
+  margin: -0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
   text-decoration: underline;
+}
+
+.toast :focus-visible {
+  outline-color: #000;
 }
 
 /* Player */
@@ -493,16 +852,19 @@ h2,
   z-index: 2;
   display: flex;
   flex-direction: column;
-  max-height: 100vh;
-  max-height: 100dvh;
-  overflow-y: auto;
-  background-color: #0b0b0b;
-  border-top: 1px solid #262626;
+  background-color: var(--panel);
+  border-top: 1px solid var(--line);
+  /* The queue grows up to the header, and the video stays where it is */
+  max-height: calc(100vh - 4rem);
+  max-height: calc(100dvh - 4rem);
+}
+
+.dock {
+  flex: none;
 }
 
 /* YouTube requires a visible player of at least 200 by 200 pixels */
 .video {
-  flex: none;
   width: 100%;
   aspect-ratio: 16 / 9;
   min-height: 200px;
@@ -517,22 +879,44 @@ h2,
 }
 
 .controls {
-  flex: none;
-  padding: 0.6rem 1rem;
+  padding: 0.75rem 1rem 0.6rem;
 }
 
 .nowPlayingHeader {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem;
 }
 
+.nowPlayingHeader .iconButton {
+  margin: -0.4rem -0.6rem 0 0;
+}
+
+/* The two edges of the logo slide apart while the song plays, and meet when it pauses */
 .nowPlayingTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1.375rem;
+  line-height: 1.1;
   margin: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* The edges are drawn outside the letters */
+  padding-inline: 2px;
+  margin-inline: -2px;
+}
+
+.nowPlayingTitle .titleName {
+  text-shadow:
+    0 0 var(--cyan),
+    0 0 var(--red);
+}
+
+.isPlaying .nowPlayingTitle .titleName {
+  text-shadow:
+    -1.5px 0 var(--cyan),
+    1.5px 0 var(--red);
 }
 
 .seek {
@@ -542,108 +926,296 @@ h2,
   color: var(--muted);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
+  margin-top: 0.35rem;
 }
 
-input[type='range'] {
-  accent-color: var(--cyan);
-  height: 1.5rem;
-  margin: 0;
-}
+/* A thin line with a small piece of the logo as its handle */
+.slider {
+  --handle: linear-gradient(#fff, #fff) 50% / 4px 16px no-repeat;
 
-.seek input {
+  appearance: none;
+  background: linear-gradient(
+      to right,
+      #fff var(--played),
+      #3d3d3d var(--played)
+    )
+    50% / calc(100% - 20px) 4px no-repeat;
+  cursor: pointer;
   flex: 1;
+  height: 1.5rem;
+  /* The handle is easier to hit than it looks. The line leaves out the space around it, so the two stay together. */
+  margin: 0 -10px;
   min-width: 0;
+}
+
+.slider:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  background: var(--handle);
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.slider::-moz-range-thumb {
+  background: var(--handle);
+  border: none;
+  border-radius: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.isPlaying .seek .slider {
+  --handle: linear-gradient(
+      to right,
+      var(--cyan) 2px,
+      #fff 2px 6px,
+      var(--red) 6px
+    )
+    50% / 8px 16px no-repeat;
 }
 
 .buttons {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
-.playButton {
+.transport {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 0.25rem;
+  margin-left: -0.6rem;
+}
+
+.transport .iconButton {
   color: #fff;
 }
 
+.playButton {
+  background-color: #fff;
+  border-radius: var(--radius);
+  color: #000;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+}
+
+.playButton:active:not(:disabled) {
+  background-color: #bfbfbf;
+}
+
+.playButton .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.transport .repeat {
+  color: var(--muted);
+  position: relative;
+}
+
+.transport .repeat.isOn {
+  color: #fff;
+}
+
+.repeat.isOn::after {
+  content: '';
+  position: absolute;
+  bottom: 0.2rem;
+  width: 4px;
+  height: 4px;
+  background-color: currentColor;
+}
+
+/* Only a pointer needs this. A phone has its own volume buttons. */
 .volume {
   display: none;
 }
 
 .queueToggle {
   color: var(--muted);
+  display: flex;
+  align-items: center;
   flex: none;
   font-size: 0.85rem;
-  padding: 0.8rem 0;
+  gap: 0.25rem;
+  min-height: 2.75rem;
 }
 
-.skipped {
-  font-size: 0.8rem;
+.queueToggle .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.playerMessage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.playerMessage p {
+  flex-basis: 100%;
   margin: 0;
 }
 
+.playerMessage p:not(:empty) {
+  margin-top: 0.25rem;
+}
+
+/* The queue opens above the video, so the video and the controls stay where they are */
 .queue {
   display: none;
-  min-height: 9rem;
+  order: -1;
+  flex: 0 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding: 0 0.6rem 5rem;
+  padding: 0 1rem 0.75rem;
 }
 
 .queue.isOpen {
   display: block;
 }
 
+.queueHeader {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--panel);
+  margin-right: -0.5rem;
+  min-height: 3rem;
+}
+
 .queue h2 {
-  margin: 0.5rem 0.4rem;
+  color: var(--muted);
+  font-size: 1.25rem;
+  margin: 0;
 }
 
 .queue .notice {
-  margin: 0 0.4rem;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.queue .track {
+  margin-inline: -0.5rem;
+}
+
+.queue .trackPlay {
+  padding-block: 0.5rem;
+}
+
+.queue .trackTitle {
+  font-size: 0.9rem;
 }
 
 /* Footer */
 .footer {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem 1.5rem;
-  padding: 1.5rem 1rem 5rem;
+  gap: 0 1.5rem;
+  padding-block: 1.5rem 4rem;
 }
 
 .footer a {
   color: var(--muted);
+  display: inline-flex;
+  align-items: center;
   font-size: 0.8rem;
+  min-height: 2rem;
   text-decoration: none;
 }
 
-.footer a:hover {
-  color: #fff;
-  text-decoration: underline;
+.home + .footer {
+  justify-content: center;
 }
 
-/* On the smallest phones the buttons move closer together, to end before the badge */
+/* A touch leaves the hover style behind, so only a real pointer gets it */
+@media (hover: hover) {
+  .button:hover,
+  .tilePlay:hover {
+    background-color: var(--controlHover);
+  }
+
+  .button.primary:hover,
+  .playButton:hover:not(:disabled) {
+    background-color: #d9d9d9;
+  }
+
+  .quietButton:hover,
+  .footer a:hover,
+  .backLink:hover {
+    color: #fff;
+    text-decoration: underline;
+  }
+
+  .iconButton:hover:not(:disabled) {
+    color: #fff;
+  }
+
+  .favorite[aria-pressed='true']:hover:not(:disabled) {
+    color: var(--red);
+  }
+
+  .searchField:hover:not(:focus-within) {
+    border-color: var(--muted);
+  }
+
+  .track:hover,
+  .panelRow:hover {
+    background-color: var(--surface);
+  }
+
+  .panelRow:hover {
+    background-color: var(--controlHover);
+  }
+
+  .track:not(.isCurrent):hover .coverPlay {
+    opacity: 1;
+  }
+
+  .covers button:hover img,
+  .tile > a:hover .tileCover {
+    outline-color: #fff;
+  }
+
+  .slider:hover:not(:disabled) {
+    background-size: calc(100% - 20px) 6px;
+  }
+}
+
+@media (pointer: fine) {
+  .volume {
+    display: flex;
+    align-items: center;
+  }
+
+  .volume .slider {
+    display: none;
+  }
+}
+
+/* On the smallest phones the buttons move closer together */
 @media (max-width: 22rem) {
-  .buttons .iconButton {
-    padding: 0.6rem 0.3rem;
-  }
-}
-
-/* On a phone the names need the width more than the pictures and the spaces do */
-@media (max-width: 29.99rem) {
-  .trackPlay {
-    gap: 0.7rem;
+  .transport {
+    gap: 0;
   }
 
-  .trackPlay img,
-  .emptyCover,
-  .skeletonImage {
-    width: 5.25rem;
-  }
-
-  .listActions {
-    gap: 0.4rem;
-  }
-
-  .listActions .pill {
-    padding: 0 0.8rem;
+  .transport .iconButton {
+    width: 2.25rem;
   }
 }
 
@@ -658,8 +1230,30 @@ input[type='range'] {
     padding-bottom: 0;
   }
 
+  .hasPlayer .searchPanel {
+    max-height: calc(100vh - 5rem);
+  }
+
+  /* A message stays above the player, which is part of the page here, and so never covers the video */
+  #root:has(.hasPlayer) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .page.hasPlayer {
+    display: contents;
+  }
+
+  .hasPlayer .nowPlaying {
+    order: 2;
+  }
+
   .hasPlayer ~ .toastArea {
-    bottom: 1.25rem;
+    align-items: flex-end;
+    order: 1;
+    position: sticky;
+    inset: auto 0 1.25rem;
+    height: 0;
   }
 
   html:has(.hasPlayer) {
@@ -667,30 +1261,131 @@ input[type='range'] {
   }
 }
 
-/* From here on, the header has room for the whole logo */
-@media (min-width: 30rem) {
+/* On the smallest phones two lines often end before the name of the song begins */
+@container content (max-width: 21.4rem) {
+  .trackList .trackTitle {
+    -webkit-line-clamp: 3;
+  }
+}
+
+/* The column of the page has room for the whole logo, both search buttons, and more pictures in a row */
+@container content (min-width: 30rem) {
+  .submit.hasText {
+    display: grid;
+  }
+
+  .covers,
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .covers li:nth-child(n + 5) {
+    display: block;
+  }
+
+  .youtubeLogo img {
+    height: 24px;
+  }
+}
+
+@container content (min-width: 48rem) {
+  .header {
+    gap: 1.5rem;
+    padding-block: 0.9rem;
+  }
+
   .header .logoLink {
-    width: 6.5rem;
+    width: 9rem;
+  }
+
+  .header .logo {
+    display: block;
+  }
+
+  .header .logoMark {
+    display: none;
+  }
+
+  /* The home page keeps its large logo, above a search field of the full width */
+  .header.isHome {
+    position: static;
+    flex-wrap: wrap;
+    padding-top: clamp(1.5rem, 7vh, 4rem);
+  }
+
+  .isHome .logoLink {
+    width: 20rem;
+    /* The drawing begins a little inside the picture */
+    margin-left: -0.6rem;
+  }
+
+  .isHome .searchBar {
+    flex-basis: 100%;
+    max-width: none;
+    order: 1;
+  }
+
+  .isHome .searchField input {
+    font-size: 1.125rem;
+    padding: 0.8rem 0 0.8rem 1.1rem;
+  }
+
+  .isHome .searchField .iconButton {
+    height: auto;
+  }
+
+  .pageTitle {
+    font-size: 2.75rem;
+  }
+
+  .covers {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .covers,
+  .tiles {
+    column-gap: 1rem;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .tileName {
+    font-size: 1.375rem;
+  }
+
+  .trackPlay {
+    gap: 1rem;
   }
 }
 
 /* A phone on its side is included, since a video of the full width would cover all of it */
 @media (min-width: 48rem), (min-width: 30rem) and (orientation: landscape) {
+  .page {
+    --playerWidth: clamp(200px, 42vw, 23rem);
+  }
+
   .hasPlayer {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) min(23rem, 55vw);
+    grid-template-columns: minmax(0, 1fr) var(--playerWidth);
   }
 
   .hasPlayer .content {
     padding-bottom: 0;
   }
 
+  .hasPlayer .searchPanel {
+    max-height: calc(100vh - 5rem);
+    max-height: calc(100dvh - 5rem);
+  }
+
   html:has(.hasPlayer) {
     scroll-padding-bottom: 1rem;
   }
 
   .hasPlayer ~ .toastArea {
-    right: min(23rem, 55vw);
+    right: clamp(200px, 42vw, 23rem);
     bottom: 1.25rem;
   }
 
@@ -699,18 +1394,15 @@ input[type='range'] {
     inset: 0 auto auto;
     height: 100vh;
     height: 100dvh;
+    max-height: none;
+    overflow-y: auto;
     border-top: none;
-    border-left: 1px solid #262626;
+    border-left: 1px solid var(--line);
+    container: player / inline-size;
   }
 
-  .controls {
-    padding: 1rem;
-  }
-
-  .volume {
-    display: block;
-    width: 6rem;
-    margin-left: 0.75rem;
+  .buttons {
+    flex-wrap: wrap;
   }
 
   .queueToggle {
@@ -719,7 +1411,64 @@ input[type='range'] {
 
   .queue {
     display: block;
-    flex: 1;
+    order: 0;
+    flex: 1 0 9rem;
+    padding-bottom: 5rem;
+  }
+}
+
+@container player (min-width: 20rem) {
+  .controls {
+    padding: 1.25rem 1.25rem 0;
+  }
+
+  .nowPlayingTitle {
+    font-size: 1.75rem;
+    line-height: 1.05;
+  }
+
+  .seek {
+    margin-top: 1rem;
+  }
+
+  .buttons {
+    flex-wrap: nowrap;
+    margin-top: 0.75rem;
+  }
+
+  /* In a narrow player the volume gives way to the buttons */
+  .volume {
+    flex: 0 1 9rem;
+    min-width: 0;
+  }
+
+  /* The space around the handle must not cover the mute button */
+  .volume .slider {
+    display: block;
+    margin-left: 0;
+    width: 0;
+  }
+
+  .queue {
+    padding-inline: 1.25rem;
+  }
+
+  .queueHeader {
+    margin-top: 1rem;
+  }
+}
+
+/* A phone on its side has little room below the video, so the buttons come first there */
+@media (min-width: 30rem) and (max-height: 26rem) and (orientation: landscape) {
+  .nowPlaying .controls {
+    display: flex;
+    flex-direction: column;
+    padding-top: 0.5rem;
+  }
+
+  .nowPlaying .buttons {
+    order: -1;
+    margin: 0 0 0.5rem;
   }
 }
 
@@ -730,35 +1479,26 @@ input[type='range'] {
 }
 
 @media (min-width: 64rem) {
-  .hasPlayer {
-    grid-template-columns: minmax(0, 1fr) 26rem;
+  .page {
+    --gutter: 2rem;
+    --playerWidth: 26rem;
   }
 
   .hasPlayer ~ .toastArea {
     right: 26rem;
   }
 
-  .header {
-    gap: 1.5rem;
-    padding: 0.9rem 2rem;
+  .playButton {
+    width: 3.5rem;
+    height: 3.5rem;
   }
+}
 
-  .header .logoLink {
-    width: 9rem;
-  }
-
-  .header .searchBar {
-    max-width: 38rem;
-  }
-
-  .results {
-    padding: 0 2rem;
-  }
-
-  .trackPlay img,
-  .emptyCover,
-  .skeletonImage {
-    width: 7.5rem;
+/* The colours that a visitor chose for the whole system also apply to the sliders */
+@media (forced-colors: active) {
+  .slider,
+  .slider::-webkit-slider-thumb {
+    appearance: auto;
   }
 }
 
@@ -766,8 +1506,18 @@ input[type='range'] {
 @media (prefers-reduced-motion: no-preference) {
   .results,
   .saveMenu,
-  .toast {
-    animation: arrive 0.25s ease-out;
+  .toast,
+  .searchPanel {
+    animation: appear 0.12s ease-out;
+  }
+
+  .nowPlayingTitle .titleName {
+    transition: text-shadow 0.12s;
+  }
+
+  /* The letters slip once when a song begins, like a print that is out of line */
+  .isPlaying .nowPlayingTitle .titleName {
+    animation: slip 0.24s steps(3);
   }
 
   .skeletons {
@@ -779,10 +1529,17 @@ input[type='range'] {
   }
 }
 
-@keyframes arrive {
+@keyframes appear {
   from {
     opacity: 0;
-    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes slip {
+  from {
+    text-shadow:
+      -6px 0 var(--cyan),
+      6px 0 var(--red);
   }
 }
 
@@ -795,22 +1552,22 @@ input[type='range'] {
 @keyframes dance {
   0% {
     background-size:
-      0.17rem 35%,
-      0.17rem 95%,
-      0.17rem 50%;
+      3px 35%,
+      3px 95%,
+      3px 50%;
   }
 
   50% {
     background-size:
-      0.17rem 90%,
-      0.17rem 40%,
-      0.17rem 75%;
+      3px 90%,
+      3px 40%,
+      3px 75%;
   }
 
   100% {
     background-size:
-      0.17rem 55%,
-      0.17rem 70%,
-      0.17rem 100%;
+      3px 55%,
+      3px 70%,
+      3px 100%;
   }
 }

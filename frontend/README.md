@@ -13,9 +13,11 @@ The interface of Snyder, built with React and Create React App. The [main README
 
 ## Structure
 
-- `src/App.js` switches between the home page and the results, and keeps the query in the address.
+- `src/App.js` switches between the home page, the results, and the library, and keeps the query in the address.
 - `src/components` has the parts of the page.
-- `src/context/QueueContext.js` shares the queue with every component.
-- `src/player` has the rules of the queue and the YouTube player.
-- `src/api` has the request to the backend.
-- `src/data` has the songs that are offered when search is unavailable.
+- `src/context` shares the queue, the library, and the messages at the bottom of the page with every component.
+- `src/player` has the rules of the queue, the YouTube player, and what the next visit needs to go on.
+- `src/library` has the rules of the favorites and the playlists, their links, and the backup file.
+- `src/api` has the requests to the backend.
+- `src/data` has the songs that a new visitor gets when search is unavailable.
+- `src/storage.js` reads and writes everything that is saved in the browser.

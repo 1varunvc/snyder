@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLibrary } from '../context/LibraryContext';
 import { useQueue } from '../context/QueueContext';
 import { useToast } from '../context/ToastContext';
+import { countSongs } from '../formatTime';
 import Icon from './Icon';
 import NameForm from './NameForm';
 import StorageNotice from './StorageNotice';
@@ -11,7 +12,7 @@ import StorageNotice from './StorageNotice';
  * The places where a track can go. It opens inside the list, so it never covers the video.
  */
 export default function SaveMenu({ track, onClose }) {
-  const { tracks, dispatch } = useQueue();
+  const { tracks, index, dispatch } = useQueue();
   const showToast = useToast();
   const { library, change } = useLibrary();
   const [isNaming, setIsNaming] = useState(false);
@@ -29,8 +30,13 @@ export default function SaveMenu({ track, onClose }) {
   ];
 
   const addToQueue = () => {
+    const picks = tracks.filter((next, i) => i > index && next.isPicked).length;
     // The first song starts right away, which needs no message
-    if (tracks.length) showToast('Added to the queue');
+    if (tracks.length) {
+      showToast(
+        picks ? `Plays after ${countSongs(picks)} you added` : 'Plays next'
+      );
+    }
     dispatch({ type: 'add', track });
     onClose();
   };
@@ -60,9 +66,9 @@ export default function SaveMenu({ track, onClose }) {
       aria-label={`Add ${track.title}`}
       ref={menuRef}
     >
-      <button type="button" className="pill" onClick={addToQueue}>
+      <button type="button" className="button" onClick={addToQueue}>
         <Icon name="add" />
-        Queue
+        Add to queue
       </button>
       {lists.map(({ id, name, videoIds }) => {
         const isInList = videoIds.includes(track.videoId);
@@ -70,18 +76,18 @@ export default function SaveMenu({ track, onClose }) {
           <button
             key={id}
             type="button"
-            className="pill"
+            className="button"
             aria-pressed={isInList}
             onClick={() => toggle(id, name, videoIds)}
           >
             <Icon name={isInList ? 'check' : 'add'} />
-            <span className="pillName">{name}</span>
+            <span className="buttonName">{name}</span>
           </button>
         );
       })}
       <button
         type="button"
-        className="pill"
+        className="button"
         aria-expanded={isNaming}
         ref={namingRef}
         onClick={() => setIsNaming(!isNaming)}

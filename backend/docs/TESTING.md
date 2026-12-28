@@ -19,8 +19,8 @@ Restart the server after changing an environment file.
 | `/` | Shows that the backend is running | None |
 | `/api/search?q=your_query` | Searches every service that is switched on | None |
 | `/api/tracks?ids=7wtfhZwyrcc,fKopy74weus` | Returns the current details of 1 to 50 videos, without using a search | `ENABLE_YOUTUBE_INTEGRATION=true` |
-| `/api/youtube/search?q=your_query` | Searches YouTube only | Development, and `ENABLE_YOUTUBE_INTEGRATION=true` |
-| `/api/youtube/details/:videoId` | Returns the title, duration, and statistics of a video | Development, and `ENABLE_YOUTUBE_INTEGRATION=true` |
+| `/api/youtube/search?q=your_query` | Searches YouTube only | Development. Without `ENABLE_YOUTUBE_INTEGRATION=true`, only results from the Redis cache |
+| `/api/youtube/details/:videoId` | Returns the title, duration, and statistics of a video | Development. Without `ENABLE_YOUTUBE_INTEGRATION=true`, only results from the Redis cache |
 | `/api/spotify/search?q=your_query` | Searches Spotify only | Development, and `ENABLE_SPOTIFY_INTEGRATION=true` |
 | `/auth/spotify` | Opens the Spotify login, which returns to `/auth/spotify/callback` | `ENABLE_AUTH_ROUTES=true` |
 | `/auth/logout` | Ends the session and returns to `/` | `ENABLE_AUTH_ROUTES=true` |
@@ -46,6 +46,8 @@ Restart the server after changing an environment file.
           "videoYear": 2018,
           "thumbnails": {},
           "channelTitle": "ImagineDragonsVEVO",
+          "duration": 190,
+          "isMadeForKids": false,
           "description": "The description of the video"
         }
       ],
@@ -58,7 +60,7 @@ Restart the server after changing an environment file.
 }
 ```
 
-The real response has the addresses of the images in `thumbnails`.
+The real response has the addresses of the images in `thumbnails`. `duration` is in seconds, and a live stream has none. The search counts as one of the 100 a day, and the request for the durations uses a separate allowance.
 
 ## Errors
 

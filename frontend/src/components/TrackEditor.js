@@ -5,6 +5,7 @@ import { useLibrary } from '../context/LibraryContext';
 import { useToast } from '../context/ToastContext';
 import { idsOf } from '../library/libraryReducer';
 import Icon from './Icon';
+import SongTitle from './SongTitle';
 
 /**
  * A list of tracks that can be put in order and removed.
@@ -54,7 +55,9 @@ export default function TrackEditor({ list, tracks, isSortable, headingRef }) {
         {tracks.map((track, i) => (
           <li key={track.videoId} className="track">
             <span className="trackInfo">
-              <span className="trackTitle">{track.title}</span>
+              <span className="trackTitle">
+                <SongTitle track={track} />
+              </span>
               <span className="trackDetails">{track.channelTitle}</span>
             </span>
             {isSortable && (

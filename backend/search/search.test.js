@@ -77,7 +77,10 @@ test('results are sorted into songs and videos with readable titles', async () =
 test('a used up daily limit is reported, not cached, and does not log the key', async () => {
   mock.method(axios, 'get', async () => {
     throw Object.assign(new Error('Request failed with status code 403'), {
-      response: { status: 403 },
+      response: {
+        status: 403,
+        data: { error: { errors: [{ reason: 'quotaExceeded' }] } },
+      },
       config: { params: { key: 'secret-key' } },
     });
   });
@@ -89,6 +92,70 @@ test('a used up daily limit is reported, not cached, and does not log the key', 
   assert.strictEqual(response.headers.get('cache-control'), 'no-store');
   assert.match(body.message, /daily limit/);
   assert.strictEqual(logged.join('\n').includes('secret-key'), false);
+});
+
+test('a refusal for another reason is not reported as the daily limit', async () => {
+  mock.method(axios, 'get', async () => {
+    throw Object.assign(new Error('Request failed with status code 403'), {
+      response: {
+        status: 403,
+        data: { error: { errors: [{ reason: 'accessNotConfigured' }] } },
+      },
+    });
+  });
+
+  assert.strictEqual((await request('/api/search?q=song')).status, 500);
+});
+
+test('results have a duration and an audience, except where YouTube gives none', async () => {
+  mock.method(axios, 'get', async (url) => ({
+    data: {
+      items: url.endsWith('/search')
+        ? [
+            video('a', 'Short', 'Artist'),
+            video('b', 'Long', 'Artist'),
+            video('c', 'Live', 'Artist'),
+            video('d', 'Unknown', 'Artist'),
+          ]
+        : [
+            ['a', 'PT3M7S', false],
+            ['b', 'PT1H2S', true],
+            ['c', 'P0D', false],
+          ].map(([id, duration, madeForKids]) => ({
+            id,
+            contentDetails: { duration },
+            status: { madeForKids },
+          })),
+    },
+  }));
+
+  const response = await request('/api/search?q=song');
+  const { videos } = (await response.json()).youtube.tracks;
+
+  assert.deepStrictEqual(
+    videos.map((item) => [item.title, item.duration, item.isMadeForKids]),
+    [
+      ['Short', 187, false],
+      ['Long', 3602, true],
+      ['Live', undefined, false],
+      ['Unknown', undefined, undefined],
+    ]
+  );
+});
+
+test('results are still sent when their durations cannot be fetched', async () => {
+  mock.method(axios, 'get', async (url) => {
+    if (!url.endsWith('/search')) throw new Error('Timeout');
+    return { data: { items: [video('a', 'Halo', 'Artist')] } };
+  });
+
+  const response = await request('/api/search?q=song');
+
+  assert.strictEqual(response.status, 200);
+  assert.strictEqual(
+    (await response.json()).youtube.tracks.videos[0].title,
+    'Halo'
+  );
 });
 
 test('a search without words is refused before it reaches YouTube', async () => {

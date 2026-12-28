@@ -23,7 +23,7 @@ export default function PlayButtons({ tracks }) {
     <>
       <button
         type="button"
-        className="pill primary"
+        className="button primary"
         onClick={() => play(tracks)}
       >
         <Icon name="play" />
@@ -31,7 +31,7 @@ export default function PlayButtons({ tracks }) {
       </button>
       <button
         type="button"
-        className="pill"
+        className="button"
         onClick={() => play(shuffled(tracks))}
       >
         <Icon name="shuffle" />

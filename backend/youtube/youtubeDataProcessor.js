@@ -128,12 +128,30 @@ function classifyVideo(item) {
 }
 
 /**
+ * Read a duration such as 'PT1H2M3S'.
+ * @param {string} [duration] - The duration from YouTube.
+ * @returns {number|undefined} The seconds. A live stream has no length, so it gets none.
+ */
+function parseDuration(duration) {
+  const [, days, hours, minutes, seconds] =
+    /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(duration) ||
+    [];
+  const total =
+    Number(days || 0) * 86400 +
+    Number(hours || 0) * 3600 +
+    Number(minutes || 0) * 60 +
+    Number(seconds || 0);
+  return total || undefined;
+}
+
+/**
  * Build a track in the shape that the frontend uses.
  * @param {string} videoId - The ID of the video.
  * @param {object} snippet - The snippet of the video, with readable text.
+ * @param {object} [details] - The video itself, which has the length and the audience. A search result has neither.
  * @returns {object} The track.
  */
-function buildTrack(videoId, snippet) {
+function buildTrack(videoId, snippet, details) {
   return {
     videoId,
     title: snippet.title || 'Unknown Title',
@@ -142,11 +160,22 @@ function buildTrack(videoId, snippet) {
       : 'Unknown Year',
     thumbnails: snippet.thumbnails,
     channelTitle: snippet.channelTitle || 'Unknown Channel',
+    duration: parseDuration(details?.contentDetails?.duration),
+    isMadeForKids: details?.status?.madeForKids,
   };
 }
 
-exports.processSearchResults = (apiResults) => {
+/**
+ * Sort search results into songs and videos.
+ * @param {object} apiResults - The answer to the search.
+ * @param {object} [apiDetails] - The answer to a request for the same videos. Without it, the tracks have no duration.
+ * @returns {object} The tracks.
+ */
+exports.processSearchResults = (apiResults, apiDetails = {}) => {
   const items = apiResults.items || [];
+  const details = new Map(
+    (apiDetails.items || []).map((item) => [item.id, item])
+  );
 
   const audios = [];
   const videos = [];
@@ -168,7 +197,7 @@ exports.processSearchResults = (apiResults) => {
     const classification = classifyVideo({ ...item, snippet });
 
     const processedItem = {
-      ...buildTrack(item.id.videoId, snippet),
+      ...buildTrack(item.id.videoId, snippet, details.get(item.id.videoId)),
       description: snippet.description || 'No Description Available',
     };
 
@@ -204,7 +233,9 @@ exports.processSearchResults = (apiResults) => {
 
 // Unlike search results, these arrive with readable text. YouTube leaves out videos that no longer exist.
 exports.processVideos = (apiResults) =>
-  (apiResults.items || []).map((item) => buildTrack(item.id, item.snippet));
+  (apiResults.items || []).map((item) =>
+    buildTrack(item.id, item.snippet, item)
+  );
 
 exports.processVideoDetails = (apiResults) => {
   // Extract required data from video details

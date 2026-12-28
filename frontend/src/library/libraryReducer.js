@@ -9,9 +9,26 @@ export const emptyLibrary = {
   recent: [],
   playlists: [],
   details: {},
+  removedCount: 0, // Songs that YouTube no longer offers, until the visitor has seen the message about them
 };
 
 const RECENT_LIMIT = 50;
+
+const FIXED_NAMES = { favorites: 'Favorites', recent: 'Recently Played' };
+
+/**
+ * @param {object} library - The library.
+ * @param {string} list - 'favorites', 'recent', or the ID of a playlist.
+ * @returns {string|undefined} The name of the list, or undefined if there is no such playlist.
+ */
+export const nameOf = (library, list) =>
+  FIXED_NAMES[list] || library.playlists.find(({ id }) => id === list)?.name;
+
+/**
+ * @param {string} list - 'favorites', 'recent', or the ID of a playlist.
+ * @returns {boolean} Whether the visitor made this list, and can rename or delete it.
+ */
+export const isPlaylist = (list) => !FIXED_NAMES[list];
 
 /**
  * Find the video IDs of a list.
@@ -50,11 +67,20 @@ function withDetails(library, tracks) {
       title,
       channelTitle,
       videoYear,
+      duration,
+      isMadeForKids,
       isUnnamed,
       fetchedAt = Date.now(),
     }) => {
       if (isUnnamed || details[videoId]?.fetchedAt >= fetchedAt) return;
-      details[videoId] = { title, channelTitle, videoYear, fetchedAt };
+      details[videoId] = {
+        title,
+        channelTitle,
+        videoYear,
+        duration,
+        isMadeForKids,
+        fetchedAt,
+      };
     }
   );
   return { ...library, details };
@@ -84,8 +110,13 @@ function change(library, action) {
       return withIds(
         withDetails(library, [action.track]),
         action.list,
-        (ids) =>
-          ids.includes(videoId) ? withoutId(videoId)(ids) : [...ids, videoId]
+        (ids) => {
+          if (ids.includes(videoId)) return withoutId(videoId)(ids);
+          // The newest favorite comes first. A playlist keeps the order in which it was built.
+          return action.list === 'favorites'
+            ? [videoId, ...ids]
+            : [...ids, videoId];
+        }
       );
     }
     // Put a track at the top of the recently played ones
@@ -149,6 +180,11 @@ function change(library, action) {
       const found = new Set(action.tracks.map(({ videoId }) => videoId));
       const missing = new Set(action.asked.filter((id) => !found.has(id)));
       const keep = (ids) => ids.filter((id) => !missing.has(id));
+      const chosen = new Set([
+        ...library.favorites,
+        ...library.playlists.flatMap(({ videoIds }) => videoIds),
+      ]);
+      const lost = [...missing].filter((id) => chosen.has(id));
       return {
         ...withDetails(library, action.tracks),
         favorites: keep(library.favorites),
@@ -157,6 +193,38 @@ function change(library, action) {
           ...playlist,
           videoIds: keep(playlist.videoIds),
         })),
+        removedCount: library.removedCount + lost.length,
+      };
+    }
+    case 'dismissRemoved':
+      return { ...library, removedCount: 0 };
+    // Add the lists of a backup. A playlist with the same name gets the songs that it does not have yet.
+    // Two playlists of the file can share a name as well, and those stay apart.
+    case 'restore': {
+      const merge = (ids, more) => [...new Set([...ids, ...more])];
+      const playlists = [...library.playlists];
+      const matched = new Set();
+      action.backup.playlists.forEach((saved, i) => {
+        const position = playlists.findIndex(
+          ({ id, name }) => name === saved.name && !matched.has(id)
+        );
+        if (position === -1) {
+          const id = `${action.id}-${i}`;
+          playlists.push({ id, ...saved });
+          matched.add(id);
+          return;
+        }
+        const { id, videoIds } = playlists[position];
+        matched.add(id);
+        playlists[position] = {
+          ...playlists[position],
+          videoIds: merge(videoIds, saved.videoIds),
+        };
+      });
+      return {
+        ...library,
+        favorites: merge(library.favorites, action.backup.favorites),
+        playlists,
       };
     }
     case 'clear':

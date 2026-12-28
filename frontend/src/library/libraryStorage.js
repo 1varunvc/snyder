@@ -1,7 +1,9 @@
 // library/libraryStorage.js
+import { normalizeQuery } from '../searchHistory';
+import { readSaved, writeSaved } from '../storage';
 import { emptyLibrary } from './libraryReducer';
 
-const KEY = 'snyder-library';
+const NAME = 'library';
 const DAY = 24 * 60 * 60 * 1000;
 
 // YouTube allows an app to keep the details of a video for 30 days. A search result can be a week old when it is
@@ -12,25 +14,44 @@ const KEEP_FOR = 23 * DAY;
 const ageOf = ({ fetchedAt }) => Date.now() - fetchedAt;
 
 /**
- * Read the library from the browser, without details that are too old to keep.
+ * @param {object} details - The details of a video. A song without a name has no date, so it never gets too old.
+ * @returns {boolean} Whether they are too old to keep.
+ */
+export const isTooOld = (details) => ageOf(details) >= KEEP_FOR;
+
+const readIds = (value) =>
+  Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];
+
+/**
+ * Read the library from the browser, without details that are too old to keep. What does not have the expected shape
+ * is left out, since one broken value would otherwise stop the app on every visit.
  * @returns {object} The library. It is empty if nothing is saved or if the browser blocks its storage.
  */
 export function loadLibrary() {
-  try {
-    const saved = {
-      ...emptyLibrary,
-      ...JSON.parse(window.localStorage.getItem(KEY)),
-    };
-    const known = Object.entries(saved.details);
-    const recent = known.filter(([, details]) => ageOf(details) < KEEP_FOR);
-    const library = { ...saved, details: Object.fromEntries(recent) };
+  const saved = readSaved(NAME);
+  if (!saved) return emptyLibrary;
 
-    // What is too old has to leave the storage as well
-    if (recent.length < known.length) saveLibrary(library);
-    return library;
-  } catch {
-    return emptyLibrary;
-  }
+  const playlists = Array.isArray(saved.playlists) ? saved.playlists : [];
+  const known = Object.entries(saved.details || {});
+  const recent = known.filter(
+    ([, details]) =>
+      typeof details?.title === 'string' &&
+      Number.isFinite(details.fetchedAt) &&
+      !isTooOld(details)
+  );
+  const library = {
+    favorites: readIds(saved.favorites),
+    recent: readIds(saved.recent),
+    playlists: playlists
+      .filter((list) => list?.id && typeof list.name === 'string')
+      .map((list) => ({ ...list, videoIds: readIds(list.videoIds) })),
+    details: Object.fromEntries(recent),
+    removedCount: Number(saved.removedCount) || 0,
+  };
+
+  // What is too old has to leave the storage as well
+  if (recent.length < known.length) saveLibrary(library);
+  return library;
 }
 
 /**
@@ -38,17 +59,10 @@ export function loadLibrary() {
  * @param {object} library - The library.
  * @returns {boolean} Whether it was saved. The storage of a browser can be full or blocked.
  */
-export function saveLibrary(library) {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(library));
-    return true;
-  } catch {
-    return false;
-  }
-}
+export const saveLibrary = (library) => writeSaved(NAME, library);
 
 /**
- * Find the videos whose details are missing or need a refresh.
+ * Find the videos whose details are missing or need a refresh. Songs from before Snyder looked up the audience count too.
  * @param {object} library - The library.
  * @returns {string[]} Their IDs.
  */
@@ -59,7 +73,10 @@ export function findStaleIds({ favorites, recent, playlists, details }) {
     ...playlists.flatMap(({ videoIds }) => videoIds),
   ]);
   return [...ids].filter(
-    (id) => !details[id] || ageOf(details[id]) > REFRESH_AFTER
+    (id) =>
+      !details[id] ||
+      ageOf(details[id]) > REFRESH_AFTER ||
+      details[id].isMadeForKids === undefined
   );
 }
 
@@ -85,4 +102,26 @@ export function tracksOf({ details }, videoIds, hasFailed = false) {
       },
     }))
     .filter(({ isUnnamed }) => !isUnnamed || hasFailed);
+}
+
+/**
+ * Find saved songs by the words in their title or the name of their channel.
+ * @param {object} library - The library.
+ * @param {string} text - The words. All of them have to match.
+ * @param {number} limit - How many songs to return at most.
+ * @returns {object[]} The tracks.
+ */
+export function findSaved(library, text, limit) {
+  const words = normalizeQuery(text).split(' ').filter(Boolean);
+  const ids = new Set([
+    ...library.favorites,
+    ...library.playlists.flatMap(({ videoIds }) => videoIds),
+    ...library.recent,
+  ]);
+  return tracksOf(library, [...ids])
+    .filter(({ title, channelTitle }) => {
+      const name = normalizeQuery(`${title} ${channelTitle}`);
+      return words.every((word) => name.includes(word));
+    })
+    .slice(0, limit);
 }

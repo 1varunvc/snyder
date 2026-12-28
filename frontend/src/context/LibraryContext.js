@@ -14,6 +14,7 @@ import {
   loadLibrary,
   saveLibrary,
 } from '../library/libraryStorage';
+import { keyOf } from '../storage';
 
 const LibraryContext = createContext(null);
 
@@ -37,20 +38,33 @@ export function LibraryProvider({ children }) {
   const change = useCallback((action) => {
     const library = libraryReducer(latest.current.library, action);
     update({ library, isSaved: saveLibrary(library) });
+
+    // Some browsers ask the visitor, so this waits until there is something that took work to make
+    if (action.type === 'createPlaylist') {
+      navigator.storage?.persist?.().catch(() => {});
+    }
   }, []);
 
   // Another tab can change the lists. A phone may not report that to a sleeping tab, so waking up counts as well.
   useEffect(() => {
     const reload = () => {
-      if (!document.hidden) setHasFailed(false); // Try again after a time without a connection
       if (!latest.current.isSaved) return;
       update({ library: loadLibrary(), isSaved: true });
     };
-    window.addEventListener('storage', reload);
-    document.addEventListener('visibilitychange', reload);
+    // While music plays, its position is saved every few seconds. Only the lists matter here. The key is empty when
+    // everything was deleted.
+    const handleStorage = ({ key }) => {
+      if (!key || key === keyOf('library')) reload();
+    };
+    const handleVisibility = () => {
+      if (!document.hidden) setHasFailed(false); // Try again after a time without a connection
+      reload();
+    };
+    window.addEventListener('storage', handleStorage);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
-      window.removeEventListener('storage', reload);
-      document.removeEventListener('visibilitychange', reload);
+      window.removeEventListener('storage', handleStorage);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 
