@@ -85,6 +85,39 @@ test('songs are still offered when search is unavailable', async () => {
   expect(screen.getByRole('button', { name: /^Believer/ })).toBeInTheDocument();
 });
 
+test('a long list opens with the focus on the first new song', async () => {
+  respond(503);
+  render(<App />);
+  search('song');
+  await screen.findByRole('heading', { name: 'Songs to Try' });
+  const songs = () => document.querySelectorAll('.trackPlay');
+  expect(songs()).toHaveLength(5);
+
+  click(`Show ${handPicked.length - 5} more from Songs to Try`);
+
+  expect(songs()).toHaveLength(handPicked.length);
+  expect(songs()[5]).toHaveFocus();
+  expect(screen.queryByRole('button', { name: /^Show/ })).toBeNull();
+});
+
+test('a failed search offers the other searches of the visitor', async () => {
+  window.localStorage.setItem('snyder-searches', '["Song", "Queen"]');
+  respond(503);
+  render(<App />);
+  search('song');
+  await screen.findByRole('heading', { name: 'Recent Searches' });
+  const main = within(screen.getByRole('main'));
+  expect(main.queryByRole('link', { name: 'Song' })).toBeNull();
+
+  respond(200, [track('a', 'First')]);
+  userEvent.click(main.getByRole('link', { name: 'Queen' }));
+
+  expect(
+    await screen.findByRole('button', { name: /^First/ })
+  ).toBeInTheDocument();
+  expect(global.fetch).toHaveBeenCalledWith('/api/search?q=queen');
+});
+
 test('the songs to try are all different and have the shape of a video', () => {
   const count = (key) => new Set(handPicked.map((song) => song[key])).size;
 
@@ -544,6 +577,7 @@ test('without a connection a search says so and offers no songs', async () => {
 
   expect(await screen.findByText(/There is no connection/)).toBeInTheDocument();
   expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Songs to Try' })).toBeNull();
 });
 
 test('the same words in other capitals are one search, and it is offered again', async () => {

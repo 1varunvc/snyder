@@ -110,6 +110,7 @@ function Page() {
           attempt={attempt}
           answers={answers}
           onRetry={() => goTo(window.location.href)}
+          onNavigate={goTo}
         />
       </>
     );

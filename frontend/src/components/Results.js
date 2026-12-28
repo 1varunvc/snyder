@@ -1,15 +1,12 @@
 // components/Results.js
 import { useEffect, useState } from 'react';
 import { searchMusic } from '../api/searchApi';
-import { useLibrary } from '../context/LibraryContext';
-import handPicked from '../data/handPicked';
-import { findSaved, tracksOf } from '../library/libraryStorage';
 import { normalizeQuery, rememberSearch } from '../searchHistory';
+import OtherSongs from './OtherSongs';
 import TrackList from './TrackList';
 import TrackSkeletons from './TrackSkeletons';
 import YouTubeLogo from './YouTubeLogo';
 
-const FALLBACK_LIMIT = 10;
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
@@ -43,28 +40,17 @@ function describeAge(fetchedAt) {
 }
 
 /**
- * Songs to offer when search does not work. Without a connection nothing can play.
- */
-function findOthers(library, query, { isOffline }) {
-  if (isOffline) return [];
-
-  const matches = findSaved(library, query, FALLBACK_LIMIT);
-  if (matches.length)
-    return [{ heading: 'From Your Library', tracks: matches }];
-
-  const recent = tracksOf(library, library.recent).slice(0, FALLBACK_LIMIT);
-  return recent.length
-    ? [{ heading: 'Recently Played', tracks: recent }]
-    : [{ heading: 'Songs to Try', tracks: handPicked }];
-}
-
-/**
  * The results of a query. A new `attempt` searches again if the last one failed.
  * @param {Map} answers - The results of this visit. Going back to a search shows them at once.
  */
-export default function Results({ query, attempt, answers, onRetry }) {
+export default function Results({
+  query,
+  attempt,
+  answers,
+  onRetry,
+  onNavigate,
+}) {
   const key = normalizeQuery(query);
-  const { library } = useLibrary();
   const [search, setSearch] = useState(() => {
     const answer = answers.get(key);
     return answer ? { status: 'done', ...answer } : { status: 'loading' };
@@ -97,13 +83,10 @@ export default function Results({ query, attempt, answers, onRetry }) {
     if (count) rememberSearch(query);
   }, [count, query]);
 
-  const sections =
-    status === 'failed'
-      ? findOthers(library, query, error)
-      : [
-          { heading: 'Songs', tracks: songs },
-          { heading: 'Videos', tracks: videos },
-        ].filter(({ tracks }) => tracks.length);
+  const sections = [
+    { heading: 'Songs', tracks: songs },
+    { heading: 'Videos', tracks: videos },
+  ].filter(({ tracks }) => tracks.length);
 
   const notices = {
     loading: `Searching for "${query}"`,
@@ -126,6 +109,10 @@ export default function Results({ query, attempt, answers, onRetry }) {
         <button type="button" className="button" onClick={onRetry}>
           Try again
         </button>
+      )}
+      {/* Without a connection nothing can play */}
+      {status === 'failed' && !error.isOffline && (
+        <OtherSongs query={query} onNavigate={onNavigate} />
       )}
       {status === 'loading' && <TrackSkeletons />}
       {age && <p className="storedNote">{age}</p>}

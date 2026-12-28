@@ -37,7 +37,7 @@ Spotify was part of the original idea, with both services in one search. It now 
 - Phones and computers can install Snyder, so that it opens in its own window with its own icon.
 - The address contains the query, so a search can be shared or bookmarked. Going back to a search shows its results at once.
 - The layout adapts to phones, tablets, and desktops. Everything works with a keyboard, where "/" goes to the search bar and the space bar pauses the music. All motion stops for visitors who turn it off.
-- When YouTube search is unavailable, the page says why and offers saved or recently played songs. A new visitor gets 40 songs to try.
+- When YouTube search is unavailable, the page says why and offers the last searches, whose results may still be stored, and every song the visitor has played or saved. Below them are 40 well-known songs, which a new visitor gets as well.
 
 ## Screenshots
 

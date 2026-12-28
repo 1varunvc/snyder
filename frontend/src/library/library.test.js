@@ -5,6 +5,7 @@ import App from '../App';
 import {
   click,
   player,
+  reportState,
   resetPage,
   respond,
   search,
@@ -629,5 +630,38 @@ test('when search does not work, saved songs that match come first', async () =>
   expect(
     await screen.findByRole('heading', { name: 'From Your Library' })
   ).toBeInTheDocument();
-  expect(titles()).toEqual(['Old b']);
+  expect(titles()[0]).toBe('Old b');
+});
+
+test('when search does not work, every song of the visitor is offered once and stays in its place', async () => {
+  saveVisit(1, {
+    recent: [TWO],
+    favorites: [ONE, TWO],
+    playlists: [{ id: 'mix', name: 'Mix', videoIds: [ONE, THREE] }],
+  });
+  respond(503);
+  render(<App />);
+  search('new song');
+  await screen.findByRole('heading', { name: 'Songs to Try' });
+
+  const offered = () =>
+    [...document.querySelectorAll('.results section')].map((section) => [
+      section.querySelector('h2').textContent,
+      section.querySelector('.trackTitle').textContent,
+    ]);
+  const lists = [
+    ['Recently Played', 'Old b'],
+    ['Favorites', 'Old a'],
+    ['Mix', 'Old c'],
+    ['Songs to Try', 'Believer'],
+  ];
+  expect(offered()).toEqual(lists);
+  expect(titles()).toHaveLength(3 + 5);
+
+  click(/^Believer/);
+  await act(async () => {});
+  reportState(1);
+
+  expect(loadLibrary().recent).toHaveLength(2);
+  expect(offered()).toEqual(lists);
 });
