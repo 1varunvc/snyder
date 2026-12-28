@@ -2,6 +2,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
+import handPicked from '../data/handPicked';
 import {
   click,
   player,
@@ -653,12 +654,12 @@ test('when search does not work, every song of the visitor is offered once and s
     ['Recently Played', 'Old b'],
     ['Favorites', 'Old a'],
     ['Mix', 'Old c'],
-    ['Songs to Try', 'Believer'],
+    ['Songs to Try', handPicked[0].title],
   ];
   expect(offered()).toEqual(lists);
   expect(titles()).toHaveLength(3 + 5);
 
-  click(/^Believer/);
+  click(new RegExp(`^${handPicked[0].title}`));
   await act(async () => {});
   reportState(1);
 
