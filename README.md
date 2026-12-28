@@ -8,7 +8,7 @@
 
 [Open the App](https://snyder-varun.netlify.app) | [Screenshots](#screenshots) | [Setup](#setup) | [One Music, the Original](https://github.com/1varunvc/one-music)
 
-<img src="docs/screenshots/desktop-results.jpg" alt="Search results for Imagine Dragons, with a song playing beside them and four more up next" width="720">
+<img src="docs/screenshots/desktop-player.jpg" alt="Search results for Imagine Dragons, with a song playing beside them and four more up next" width="720">
 
 </div>
 
@@ -27,26 +27,27 @@ Spotify was part of the original idea, with both services in one search. It now 
 
 - One search lists songs and videos separately.
 - Choosing a track plays it and queues the rest of its section. The next one starts when it ends.
-- Any track can be added to the queue, played out of order, or removed from it.
+- A track that is added to the queue plays next, and stays there when another song is chosen. The queue can be cleared, repeated, and played out of order.
 - The music keeps playing during a new search.
+- The home page shows the recently played songs and the lists of a returning visitor. "Continue" goes on with the last queue, in the song and at the position where it stopped.
+- The search bar offers recent searches, and finds saved songs while the visitor types.
 - Songs can be saved as favorites or in playlists, and the last 50 played songs are listed as well. No account is needed.
 - A playlist can be shuffled, renamed, put in a new order, and shared with a link that opens it in any browser. A removed song can be brought back with "Undo".
+- A backup file keeps the favorites and the playlists, and restores them in any browser.
 - Phones and computers can install Snyder, so that it opens in its own window with its own icon.
 - The address contains the query, so a search can be shared or bookmarked. Going back to a search shows its results at once.
 - The layout adapts to phones, tablets, and desktops. Everything works with a keyboard, where "/" goes to the search bar and the space bar pauses the music. All motion stops for visitors who turn it off.
-- When YouTube search is unavailable, six songs are offered instead.
+- When YouTube search is unavailable, the page says why and offers saved or recently played songs. A new visitor gets six songs to try.
 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/desktop-home.jpg" alt="Desktop: home page with the logo and the search bar" width="720">
+  <img src="docs/screenshots/desktop-home.jpg" alt="Desktop: the home page of a returning visitor, with recently played songs, favorites, and two playlists" width="720">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/phone-home.jpg" alt="Phone: home page" width="24%">
-  <img src="docs/screenshots/phone-player.jpg" alt="Phone: a song playing below the results" width="24%">
-  <img src="docs/screenshots/phone-menu.jpg" alt="Phone: a song being added to the favorites" width="24%">
-  <img src="docs/screenshots/phone-library.jpg" alt="Phone: the library with the favorites, the recently played songs, and a playlist" width="24%">
+  <img src="docs/screenshots/phone-player.jpg" alt="Phone: a song playing below the search results" width="32%">
+  <img src="docs/screenshots/phone-library.jpg" alt="Phone: the library with the favorites, the recently played songs, and two playlists" width="32%">
 </p>
 
 ## How a Search Works
@@ -61,11 +62,11 @@ The rules are in [`backend/youtube/youtubeDataProcessor.js`](backend/youtube/you
 
 ## Where the Lists Are Saved
 
-Favorites, playlists, and recently played songs stay in the browser, in its local storage. The server never receives them as lists.
+Favorites, playlists, and recently played songs stay in the browser, in its local storage. The server never receives them as lists. The queue, the position in the current song, the last 6 searches, and the volume are saved there as well.
 
-YouTube allows an app to keep the details of a video, such as its title, for 30 days. Snyder therefore refreshes them after 20 days, when it is opened. The refresh asks for up to 50 videos at once and does not count as a search. Videos that were deleted from YouTube leave the lists.
+YouTube allows an app to keep the details of a video, such as its title, for 30 days. Snyder therefore asks for them again when it is opened and they are older than 20 days or incomplete. The refresh asks for up to 50 videos at once and does not count as a search. Videos that were deleted from YouTube leave the lists, and a message says how many did.
 
-The link of a playlist holds its name and its video IDs after a `#`, a part of the address that browsers do not send to the server. Opening the link asks for the current details of these videos.
+The link of a playlist holds its name and its video IDs after a `#`, a part of the address that browsers do not send to the server. Opening the link asks for the current details of these videos. A backup file holds the same for every playlist and for the favorites, also without titles.
 
 ## Project Structure
 
@@ -77,7 +78,7 @@ The link of a playlist holds its name and its video IDs after a `#`, a part of t
 | `backend/utils` | Logging, errors, rate limits, and the optional Redis cache |
 | `backend/netlify` | The functions that run the backend and one search a month on Netlify |
 | `frontend/src/player` | The queue and the YouTube player |
-| `frontend/src/library` | The favorites, the playlists, the recently played songs, and the links that share them |
+| `frontend/src/library` | The favorites, the playlists, the recently played songs, the links that share them, and the backup file |
 | `frontend/src/components` | The interface |
 
 The backend uses Express, and the frontend uses React. The [endpoint guide](backend/docs/TESTING.md) lists every address of the backend.
@@ -96,10 +97,10 @@ Snyder needs Node.js 22.12 or later and a key for the [YouTube Data API v3](http
 
 ## Known Limits
 
-- YouTube allows 100 searches a day. Results are kept for a week, so a repeated query does not count. After the limit, the site offers its six songs until midnight Pacific Time.
-- Google may switch off a key that is unused for 90 days, so a scheduled function runs one search a month. If the key is switched off anyway, the site offers the same songs instead of search results. Saved songs still play then, but lose their names after 23 days.
+- YouTube allows 100 searches a day. Results are kept for a week, so a repeated query does not count. After the limit, new searches fail until midnight Pacific Time, and the site offers other songs until then.
+- Google may switch off a key that is unused for 90 days, so a scheduled function runs one search a month. If the key is switched off anyway, the site offers these songs instead of search results. Saved songs still play then, but lose their names after 23 days.
 - YouTube requires the video to stay visible, so Snyder cannot play audio alone or in the background.
-- The lists belong to one browser on one device. Safari can clear them after seven days without a visit, and Snyder on the home screen of an iPhone keeps its own lists. The link of a playlist brings it back or moves it. In the installed app, the link can be pasted into the search bar.
+- The lists belong to one browser on one device. Safari can clear them after seven days without a visit, and Snyder on the home screen of an iPhone keeps its own lists. A backup file or the link of a playlist brings the lists back or moves them. In the installed app, the link can be pasted into the search bar.
 - The installed app needs an internet connection.
 - Spotify is switched off. The backend can search it, but the interface does not show those results.
 - This repository is no longer maintained.
