@@ -11,6 +11,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { splitTitle } from './components/SongTitle';
+import handPicked from './data/handPicked';
 import {
   click,
   player,
@@ -82,6 +83,14 @@ test('songs are still offered when search is unavailable', async () => {
     screen.getByRole('heading', { name: 'Songs to Try' })
   ).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /^Believer/ })).toBeInTheDocument();
+});
+
+test('the songs to try are all different and have the shape of a video', () => {
+  const count = (key) => new Set(handPicked.map((song) => song[key])).size;
+
+  expect(count('videoId')).toBe(handPicked.length);
+  expect(count('channelTitle')).toBe(handPicked.length);
+  handPicked.forEach(({ videoId }) => expect(videoId).toMatch(/^[\w-]{11}$/));
 });
 
 test('a song that is added after the last one has ended starts right away', async () => {
